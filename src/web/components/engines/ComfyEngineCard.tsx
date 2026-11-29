@@ -64,6 +64,11 @@ export function ComfyEngineCard({
   const [python, setPython] = useState(config.comfyPython ?? '');
   const [port, setPort] = useState(config.comfyPort ? String(config.comfyPort) : '');
   const [args, setArgs] = useState(config.comfyArgs ?? '');
+  const [modelRoot, setModelRoot] = useState(config.modelRoot ?? '');
+  // 原生「选文件夹」只存在于 Electron 桌面版（网页版没有桥 → 隐藏按钮，仍可手填）
+  const canPickDirectory = Boolean(
+    (window as unknown as { starnestDesktop?: { pickDirectory?: unknown } }).starnestDesktop?.pickDirectory,
+  );
   const [savingConfig, setSavingConfig] = useState(false);
   const [detecting, setDetecting] = useState(false);
   const [starting, setStarting] = useState(false);
@@ -85,6 +90,9 @@ export function ComfyEngineCard({
   useEffect(() => {
     setArgs(config.comfyArgs ?? '');
   }, [config.comfyArgs]);
+  useEffect(() => {
+    setModelRoot(config.modelRoot ?? '');
+  }, [config.modelRoot]);
 
   const configured = Boolean(config.comfyDir || config.comfyPython || engine?.installed);
 
@@ -111,6 +119,7 @@ export function ComfyEngineCard({
         comfyDir: dir.trim(),
         comfyPython: python.trim(),
         comfyArgs: args.trim(),
+        modelRoot: modelRoot.trim(),
       };
       if (parsed.port !== undefined) patch.comfyPort = parsed.port;
       const result = await saveEngineConfig(patch);
@@ -312,13 +321,33 @@ export function ComfyEngineCard({
           </div>
           <div className="eng-config-grid">
             <Field label="ComfyUI 目录（含 main.py）">
-              <input
-                className="input mono"
-                value={dir}
-                placeholder="G:\ComfyUI-CPU"
-                spellCheck={false}
-                onChange={(event) => setDir(event.target.value)}
-              />
+              <div className="row" style={{ gap: 6 }}>
+                <input
+                  className="input mono"
+                  style={{ flex: 1, minWidth: 0 }}
+                  value={dir}
+                  placeholder="G:\ComfyUI-CPU"
+                  spellCheck={false}
+                  onChange={(event) => setDir(event.target.value)}
+                />
+                {canPickDirectory ? (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => {
+                      const picker = (window as unknown as {
+                        starnestDesktop?: { pickDirectory?: (title?: string) => Promise<string | null> };
+                      }).starnestDesktop?.pickDirectory;
+                      if (!picker) return;
+                      void picker('选择 ComfyUI 目录（含 main.py 的那一层）').then((picked) => {
+                        if (picked) setDir(picked);
+                      });
+                    }}
+                  >
+                    浏览…
+                  </Button>
+                ) : null}
+              </div>
             </Field>
             <Field label="Python（venv 解释器）">
               <input
@@ -346,6 +375,38 @@ export function ComfyEngineCard({
                 spellCheck={false}
                 onChange={(event) => setArgs(event.target.value)}
               />
+            </Field>
+            <Field
+              label="模型存放目录"
+              hint="统一存放底模 / LoRA / VAE / TTS 等权重（「部署与预算」会下到这里）；留空 = 跟随 ComfyUI 目录下的 models"
+            >
+              <div className="row" style={{ gap: 6 }}>
+                <input
+                  className="input mono"
+                  style={{ flex: 1, minWidth: 0 }}
+                  value={modelRoot}
+                  placeholder="例如 C:\ComfyUI\models 或 D:\StarNest-models"
+                  spellCheck={false}
+                  onChange={(event) => setModelRoot(event.target.value)}
+                />
+                {canPickDirectory ? (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => {
+                      const picker = (window as unknown as {
+                        starnestDesktop?: { pickDirectory?: (title?: string) => Promise<string | null> };
+                      }).starnestDesktop?.pickDirectory;
+                      if (!picker) return;
+                      void picker('选择模型存放目录（权重会下到这里）').then((picked) => {
+                        if (picked) setModelRoot(picked);
+                      });
+                    }}
+                  >
+                    浏览…
+                  </Button>
+                ) : null}
+              </div>
             </Field>
           </div>
           <div className="eng-config-actions">

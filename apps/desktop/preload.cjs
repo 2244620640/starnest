@@ -18,5 +18,7 @@ contextBridge.exposeInMainWorld('starnestDesktop', {
   setIgnoreMouse: (ignore) => ipcRenderer.send('pet:set-ignore-mouse', !!ignore),
   getPetBounds: () => ipcRenderer.invoke('pet:bounds'),
   pickWorkspace: () => ipcRenderer.invoke('pet:pick-workspace'),
+  /** 选文件夹（原生对话框；网页版没有这个桥，返回 undefined） */
+  pickDirectory: (title) => ipcRenderer.invoke('app:pick-directory', { title }),
   petResize: (width, height) => ipcRenderer.send('pet:resize', { width, height }),
 });

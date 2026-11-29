@@ -308,23 +308,17 @@ export default function PetWindowPage(_props: { params?: URLSearchParams }) {
     chatBodyRef.current?.scrollTo({ top: chatBodyRef.current.scrollHeight, behavior: 'smooth' });
   }, [chatOpen, chatMessages]);
 
-  // 输入框随文本自动增高（1~4 行），窗口高度同步跟随，避免文字被裁
+  // 极简单行输入（Win11 搜索框风格）：固定高度，不再随内容长高
   useEffect(() => {
     if (!chatOpen) return;
     const el = chatInputRef.current;
     if (!el) return;
-    el.style.height = '30px';
-    const next = Math.min(96, Math.max(30, el.scrollHeight));
-    el.style.height = `${next}px`;
-    setInputH(next);
+    el.style.height = '32px';
+    setInputH(32);
   }, [chatOpen, chatDraft]);
 
-  // 文本框随内容适当变宽：按最长一行估算，钳制在 288~440px
-  const chatW = useMemo(() => {
-    if (workspaceOpen) return 300;
-    const longest = chatDraft.split('\n').reduce((max, line) => Math.max(max, line.length), 0);
-    return Math.min(440, Math.max(288, 240 + longest * 12));
-  }, [chatDraft, workspaceOpen]);
+  // 极简宽度：固定 344px（对标 Win11 搜索框），不再随输入变宽
+  const chatW = useMemo(() => (workspaceOpen ? 324 : 344), [workspaceOpen]);
 
   const sendChat = useCallback(async () => {
     const text = chatDraft.trim();
@@ -588,18 +582,16 @@ export default function PetWindowPage(_props: { params?: URLSearchParams }) {
               <div className="pet-chat-wshint tiny">只读目录结构和 README 摘要，不会上传源码原文</div>
             </div>
           ) : null}
-          <div className="pet-window-chat-body" ref={chatBodyRef}>
-            {chatMessages.length ? (
-              chatMessages.map((item, index) => (
+          {chatMessages.length || chatSending ? (
+            <div className="pet-window-chat-body" ref={chatBodyRef}>
+              {chatMessages.map((item, index) => (
                 <div key={`${item.at}-${index}`} className={`pet-chat-row ${item.role}`}>
                   <span className="pet-chat-msg">{item.text}</span>
                 </div>
-              ))
-            ) : (
-              <p className="pet-window-chat-empty">说点什么吧，我在听。</p>
-            )}
-            {chatSending ? <p className="pet-window-chat-empty">……正在想</p> : null}
-          </div>
+              ))}
+              {chatSending ? <p className="pet-window-chat-empty">……正在想</p> : null}
+            </div>
+          ) : null}
           {ttsOn ? (
             <div className="pet-chat-ttsbar">
               <span className="tiny muted">语音</span>
@@ -653,30 +645,6 @@ export default function PetWindowPage(_props: { params?: URLSearchParams }) {
             >
               📁
             </button>
-            <button
-              type="button"
-              className={`pet-window-chat-icon ${ttsOn ? 'on' : ''}`.trim()}
-              title={ttsOn ? '语音播报：开（点击关闭）' : '语音播报：关（点击打开）'}
-              aria-pressed={ttsOn}
-              onClick={() => {
-                const next = !ttsOn;
-                setTtsOn(next);
-                setTtsEnabled(next);
-                if (!next) stopTts();
-              }}
-            >
-              {ttsOn ? '🔊' : '🔇'}
-            </button>
-            <button
-              type="button"
-              className={`pet-window-chat-icon pet-window-chat-stop ${speaking ? 'speaking' : ''}`.trim()}
-              title={speaking ? '正在朗读，点击停止（打断）' : '当前没有朗读'}
-              aria-disabled={!speaking}
-              disabled={!speaking}
-              onClick={() => stopTts()}
-            >
-              ⏹
-            </button>
             <textarea
               ref={chatInputRef}
               className="pet-chat-input"
@@ -696,7 +664,31 @@ export default function PetWindowPage(_props: { params?: URLSearchParams }) {
               onStart={() => stopTts()}
               onText={(text) => setChatDraft((prev) => (prev ? `${prev}${/\s$/.test(prev) ? '' : ' '}${text}` : text))}
             />
-            <button type="button" className="pet-window-chat-send" onClick={() => void sendChat()} disabled={!chatDraft.trim() || chatSending}>
+            <button
+              type="button"
+              className={`pet-window-chat-icon ${ttsOn || speaking ? 'on' : ''}`.trim()}
+              title={speaking ? '正在朗读，点击停止（打断）' : ttsOn ? '语音播报：开（点击关闭）' : '语音播报：关（点击打开）'}
+              aria-pressed={ttsOn}
+              onClick={() => {
+                if (speaking) {
+                  stopTts();
+                  return;
+                }
+                const next = !ttsOn;
+                setTtsOn(next);
+                setTtsEnabled(next);
+                if (!next) stopTts();
+              }}
+            >
+              {speaking ? '⏹' : ttsOn ? '🔊' : '🔇'}
+            </button>
+            <button
+              type="button"
+              className="pet-window-chat-send"
+              onClick={() => void sendChat()}
+              disabled={!chatDraft.trim() || chatSending}
+              title="发送（Enter）"
+            >
               <Icon name="send" size={12} />
             </button>
             <button type="button" className="pet-window-chat-icon" onClick={closeChat} title="关闭对话" aria-label="关闭对话">

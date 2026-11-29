@@ -32,6 +32,7 @@ const CONFIG_KEYS = [
   'comfyPython',
   'comfyArgs',
   'comfyPort',
+  'modelRoot',
   'blenderPath',
   'localModelCtl',
   'qwenBaseUrl',
@@ -110,6 +111,10 @@ export function readStoredEngineConfig(): EngineConfig {
   for (const key of ['comfyDir', 'comfyPython', 'blenderPath'] as const) {
     const value = parsed[key];
     if (typeof value === 'string' && value.trim()) config[key] = value.trim();
+  }
+  // 模型存放目录（自定义模型根，留空表示跟随 ComfyUI/models）
+  if (typeof parsed.modelRoot === 'string' && parsed.modelRoot.trim()) {
+    config.modelRoot = parsed.modelRoot.trim();
   }
   if (typeof parsed.comfyArgs === 'string' && parsed.comfyArgs.trim()) {
     config.comfyArgs = parsed.comfyArgs.replace(/[\r\n]+/g, ' ').trim();
@@ -303,6 +308,27 @@ export function applyEngineConfigPatch(patch: unknown): EngineConfig {
   for (const key of CONFIG_KEYS) {
     if (!(key in patch)) continue;
     const raw = patch[key];
+
+    // modelRoot：模型存放目录（统一存放 checkpoint / LoRA / VAE / TTS 等；目录不存在就创建）
+    if (key === 'modelRoot') {
+      if (raw === null || raw === undefined || (typeof raw === 'string' && !raw.trim())) {
+        delete next.modelRoot;
+        continue;
+      }
+      if (typeof raw !== 'string') throw new EngineError('模型存放目录必须是字符串', 400);
+      const absolute = path.resolve(raw.trim());
+      try {
+        fs.mkdirSync(absolute, { recursive: true });
+      } catch (err) {
+        throw new EngineError(
+          `模型存放目录无法创建或访问：${absolute}（${String(err)}）`,
+          400,
+          '请填一个本机可写的绝对路径，例如 D:\\StarNest-models。',
+        );
+      }
+      next.modelRoot = absolute;
+      continue;
+    }
 
     if (key === 'comfyPort') {
       if (raw === null || raw === undefined) {

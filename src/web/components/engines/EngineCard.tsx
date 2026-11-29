@@ -144,7 +144,8 @@ export function EngineCard({
         {actions ? <div className="eng-card-actions">{actions}</div> : null}
       </div>
 
-      {engine?.lastError ? (
+      {/* 未安装时不要把「找不到控制台/路径」当错误红条展示（本机根本没装，属于正常状态） */}
+      {engine?.lastError && (engine.installed || engine.running) ? (
         <div className="eng-alert" role="alert">
           <Icon name="close" size={14} />
           <div>

@@ -51,6 +51,9 @@ export function modelRoot(): string {
   const explicit = process.env.STARNEST_MODELS_ROOT?.trim();
   if (explicit) return explicit;
   const config = getEngineConfig();
+  // 用户指定的「模型存放目录」优先于 ComfyUI 目录推导（设置 → 引擎工作台 → 模型存放目录）
+  const custom = typeof config.modelRoot === 'string' ? config.modelRoot.trim() : '';
+  if (custom) return custom;
   const dir = typeof config.comfyDir === 'string' ? config.comfyDir.trim() : '';
   if (dir) return path.join(dir, 'models');
   const candidates = [
