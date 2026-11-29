@@ -109,3 +109,23 @@ assets/pets/
 3. **桌面常驻**：当前是工作台内浮层 + 浏览器弹窗两种形态；真正的「置顶透明桌面窗口」需要 Electron/Tauri 壳（见 `docs/HANDOVER.md` 下一步第 5 条）。
 4. **动作尺寸**：精灵图为 640×360，桌宠目录默认按宽度 132/180/240 三档缩放；超宽屏可自行调整 `petSize`。
 5. **上游变动**：仓库可能新增角色/动作；`scripts/fetch-pets.mjs` 以 `pets.json` 为准，重新运行即可同步。
+
+## 素材不在仓库里（gitignore）+ 丢失后怎么恢复
+
+`assets/pets/` 是**开源桌宠动画包**（9 套：claude / dsh / dsh1 / gemini / glm / gpt / grok / kimi / qwen，约 93MB，
+授权见各包内 LICENSE），体积大且第三方授权，**不进仓库**（`.gitignore` 有 `assets/pets/`）。
+
+因此本地清理/换机器时它可能丢，表现是：**桌宠从动画精灵图退回静态 chibi 小图**。
+
+恢复方式（三种，任选）：
+
+1. **自动补回（已内置）**：开发模式启动时若 `assets/pets` 为空，而 `%APPDATA%\StarNest\assets\pets` 有内容，
+   会自动复制回来（日志：`桌宠素材已从用户目录补回 …`）。
+2. **手动拷贝**：
+   ```powershell
+   Copy-Item "$env:APPDATA\StarNest\assets\pets\*" "assets\pets" -Recurse -Force
+   ```
+3. **重新抓取**（需要能访问 GitHub raw）：`node scripts/fetch-pets.mjs`
+   数据源：`hunmer/aboutme-pets`（`scripts/fetch-pets.mjs` 里的 REPO_RAW）。
+
+> 验证：`GET /api/pets` 应返回 `packs` 列表；`#/pet` 窗口里应出现 canvas 精灵图（不是静态 svg chibi）。

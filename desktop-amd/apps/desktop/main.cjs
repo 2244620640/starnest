@@ -130,6 +130,20 @@ async function startServer() {
   let command;
   let args;
   if (isDev) {
+    // 开发模式兜底：assets/pets 是 gitignore 的开源素材包（约 90MB），
+    // 若本地被清理掉，而用户目录里还留着（安装版复制过），自动补回来，避免桌宠退回静态 chibi。
+    try {
+      const petsDst = path.join(APP_DIR, 'assets', 'pets');
+      const petsSrc = path.join(DATA_DIR, 'assets', 'pets');
+      const dstEmpty = !fs.existsSync(petsDst) || fs.readdirSync(petsDst).length === 0;
+      if (dstEmpty && fs.existsSync(petsSrc) && fs.readdirSync(petsSrc).length > 0) {
+        fs.mkdirSync(petsDst, { recursive: true });
+        fs.cpSync(petsSrc, petsDst, { recursive: true });
+        log('桌宠素材已从用户目录补回', petsDst);
+      }
+    } catch (err) {
+      log('补回桌宠素材失败', String(err));
+    }
     command = resolveNode();
     args = ['--use-system-ca', '--import', 'tsx', 'src/server/index.ts'];
   } else {
