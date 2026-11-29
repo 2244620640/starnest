@@ -8,6 +8,7 @@ directories:
 
 files:
   - apps/desktop/main.cjs
+  - apps/desktop/petBounds.cjs
   - apps/desktop/preload.cjs
   - apps/desktop/loading.html
   - apps/desktop/icon.png

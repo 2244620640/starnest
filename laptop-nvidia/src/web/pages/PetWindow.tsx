@@ -57,6 +57,12 @@ declare global {
       setIgnoreMouse?: (ignore: boolean) => void;
       getPetBounds?: () => Promise<{ x: number; y: number; width: number; height: number } | null>;
       petResize?: (width: number, height: number) => void;
+      /** 贴边收纳状态推送（主进程 → 渲染层） */
+      onPetDockState?: (
+        cb: (state: { edge: 'left' | 'right' | 'top' | 'bottom' | null; tucked: boolean }) => void,
+      ) => (() => void) | void;
+      /** 从贴边收纳里滑出来 */
+      petUntuck?: () => void;
     };
   }
 }
@@ -93,7 +99,20 @@ export default function PetWindowPage(_props: { params?: URLSearchParams }) {
   const [chatMessages, setChatMessages] = useState<PetChatMessage[]>(() => loadLocal('pet.chat.desktop', []));
   const chatBodyRef = useRef<HTMLDivElement | null>(null);
   const chatInputRef = useRef<HTMLTextAreaElement | null>(null);
-  const [inputH, setInputH] = useState(30);
+  const [inputH, setInputH] = useState(32);
+  /** 贴边收纳状态（主进程推送；浏览器里永远是自由态） */
+  const [dock, setDock] = useState<{ edge: 'left' | 'right' | 'top' | 'bottom' | null; tucked: boolean }>({
+    edge: null,
+    tucked: false,
+  });
+  useEffect(() => {
+    const off = window.starnestDesktop?.onPetDockState?.((next) =>
+      setDock(next && next.edge ? { edge: next.edge, tucked: Boolean(next.tucked) } : { edge: null, tucked: false }),
+    );
+    return () => {
+      if (typeof off === 'function') off();
+    };
+  }, []);
   const [visible, setVisible] = useState(true);
   const [ttsOn, setTtsOn] = useState(() => isTtsEnabled());
   const [speaking, setSpeaking] = useState(false);
@@ -308,13 +327,15 @@ export default function PetWindowPage(_props: { params?: URLSearchParams }) {
     chatBodyRef.current?.scrollTo({ top: chatBodyRef.current.scrollHeight, behavior: 'smooth' });
   }, [chatOpen, chatMessages]);
 
-  // 极简单行输入（Win11 搜索框风格）：固定高度，不再随内容长高
+  // 输入框：1 行起步，字数多了自动长高（最多 4 行 ≈ 96px），窗口高度同步跟随
   useEffect(() => {
     if (!chatOpen) return;
     const el = chatInputRef.current;
     if (!el) return;
     el.style.height = '32px';
-    setInputH(32);
+    const next = Math.min(96, Math.max(32, el.scrollHeight));
+    el.style.height = `${next}px`;
+    setInputH(next);
   }, [chatOpen, chatDraft]);
 
   // 极简宽度：固定 344px（对标 Win11 搜索框），不再随输入变宽
@@ -516,11 +537,30 @@ export default function PetWindowPage(_props: { params?: URLSearchParams }) {
 
   return (
     <div
-      className="pet-window"
+      className={`pet-window${dock.tucked && dock.edge ? ` is-tucked tuck-${dock.edge}` : ''}`}
       data-testid="pet-window"
       data-roommate-id={roommateId}
+      data-dock-edge={dock.edge ?? ''}
+      data-tucked={dock.tucked ? '1' : '0'}
       data-sprite={spriteFailed ? 'fallback' : pack && action ? 'sprite' : 'chibi'}
     >
+      {dock.tucked && dock.edge ? (
+        <div
+          className="pet-tuck-tab"
+          data-testid="pet-tuck-tab"
+          title="桌宠已收纳到边上：鼠标移过来（或点一下）就滑出来"
+          role="button"
+          tabIndex={0}
+          onClick={() => window.starnestDesktop?.petUntuck?.()}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' || event.key === ' ') window.starnestDesktop?.petUntuck?.();
+          }}
+        >
+          <span className="pet-tuck-dot" />
+          <span className="pet-tuck-dot" />
+          <span className="pet-tuck-dot" />
+        </div>
+      ) : null}
       {menuOpen ? (
         <div className="pet-window-menu" data-testid="pet-window-menu">
           <div className="pet-window-menu-title">{petName}</div>

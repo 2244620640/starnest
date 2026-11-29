@@ -10,6 +10,7 @@ const path = require('node:path');
 const fs = require('node:fs');
 const net = require('node:net');
 const { spawn, execFile } = require('node:child_process');
+const petBounds = require('./petBounds.cjs');
 
 const isDev = !app.isPackaged;
 // 固定应用名，保证 userData 目录稳定为 %APPDATA%\StarNest（不随 package.json name 变化）
@@ -30,6 +31,10 @@ let serverPort = 0;
 let quitting = false;
 let restartCount = 0;
 let petVisible = true;
+/** 贴边收纳状态：edge = 吸附到的边（null = 自由摆放），tucked = 是否已经收进边内 */
+const petDock = { edge: null, tucked: false };
+let petDockTimer = null;
+let petLeaveSince = 0;
 
 const DSH_NODE = path.join(process.env.USERPROFILE || '', '.dsh', 'dsh-runtimes', 'dsh-primary-runtime', 'dependencies', 'node', 'bin', 'node.exe');
 
@@ -355,6 +360,140 @@ function createAvatarWindow() {
   return avatarWindow;
 }
 
+/* ---------------------------------------------------------------- 桌宠边界 / 贴边收纳 */
+
+/** 窗口所在显示器的工作区（多屏时按窗口中心点判定） */
+function petWorkArea(bounds) {
+  try {
+    const b = bounds || (petWindow && !petWindow.isDestroyed() ? petWindow.getBounds() : null);
+    const point = b
+      ? { x: Math.round(b.x + b.width / 2), y: Math.round(b.y + b.height / 2) }
+      : screen.getCursorScreenPoint();
+    return screen.getDisplayNearestPoint(point).workArea;
+  } catch {
+    return screen.getPrimaryDisplay().workArea;
+  }
+}
+
+/** 把收纳状态推给渲染层（决定是否显示贴边小把手） */
+function pushPetDock() {
+  if (!petWindow || petWindow.isDestroyed()) return;
+  try {
+    petWindow.webContents.send('pet:dock-state', { edge: petDock.edge, tucked: petDock.tucked });
+  } catch {
+    /* 渲染层还没就绪时忽略 */
+  }
+}
+
+function setPetBounds(next) {
+  if (!petWindow || petWindow.isDestroyed()) return;
+  try {
+    petWindow.setBounds({
+      x: Math.round(next.x),
+      y: Math.round(next.y),
+      width: Math.round(next.width),
+      height: Math.round(next.height),
+    });
+  } catch {
+    /* ignore */
+  }
+}
+
+/** 从收纳态滑出（贴着边完整显示） */
+function untuckPet() {
+  if (!petDock.edge || !petWindow || petWindow.isDestroyed()) return;
+  if (!petDock.tucked) return;
+  const area = petWorkArea();
+  petDock.tucked = false;
+  setPetBounds(petBounds.untuckBounds(petWindow.getBounds(), area, petDock.edge));
+  pushPetDock();
+}
+
+/** 收进边里，只露出一条把手 */
+function tuckPet(edge) {
+  if (!edge || !petWindow || petWindow.isDestroyed()) return;
+  petDock.edge = edge;
+  petDock.tucked = true;
+  setPetBounds(petBounds.tuckBounds(petWindow.getBounds(), petWorkArea(), edge));
+  pushPetDock();
+}
+
+/** 贴边后守候：鼠标碰到把手就滑出；滑出后鼠标离开 1.2 秒再收回 */
+function startDockWatch() {
+  if (petDockTimer) clearInterval(petDockTimer);
+  petLeaveSince = 0;
+  petDockTimer = setInterval(() => {
+    if (!petWindow || petWindow.isDestroyed() || !petDock.edge) {
+      if (petDockTimer) clearInterval(petDockTimer);
+      petDockTimer = null;
+      return;
+    }
+    let cursor;
+    let bounds;
+    try {
+      cursor = screen.getCursorScreenPoint();
+      bounds = petWindow.getBounds();
+    } catch {
+      return;
+    }
+    const area = petWorkArea(bounds);
+    if (petDock.tucked) {
+      const strip = petBounds.tuckStripBounds(bounds, area, petDock.edge);
+      const onStrip =
+        cursor.x >= strip.x &&
+        cursor.x <= strip.x + strip.width &&
+        cursor.y >= strip.y &&
+        cursor.y <= strip.y + strip.height;
+      if (onStrip) {
+        untuckPet();
+        petLeaveSince = 0;
+      }
+      return;
+    }
+    const pad = 6;
+    const inside =
+      cursor.x >= bounds.x - pad &&
+      cursor.x <= bounds.x + bounds.width + pad &&
+      cursor.y >= bounds.y - pad &&
+      cursor.y <= bounds.y + bounds.height + pad;
+    if (inside) {
+      petLeaveSince = 0;
+      return;
+    }
+    if (!petLeaveSince) petLeaveSince = Date.now();
+    else if (Date.now() - petLeaveSince > 1200) tuckPet(petDock.edge);
+  }, 120);
+  petDockTimer.unref?.();
+}
+
+/** 拖拽结束：靠近边缘吸附 → 稍后收纳；否则维持自由摆放 */
+function settlePetAfterDrag() {
+  if (!petWindow || petWindow.isDestroyed()) return;
+  const bounds = petWindow.getBounds();
+  const area = petWorkArea(bounds);
+  const { bounds: snapped, edge } = petBounds.snapToEdge(bounds, area);
+  setPetBounds(snapped);
+  writeState({ petX: snapped.x, petY: snapped.y });
+  // 聊天面板展开时窗口很高，收进去反而碍事 → 只吸附不收纳
+  if (edge && snapped.height <= 380) {
+    petDock.edge = edge;
+    petDock.tucked = false;
+    pushPetDock();
+    setTimeout(() => {
+      if (petDock.edge === edge && !petDock.tucked) tuckPet(edge);
+    }, 260);
+    startDockWatch();
+  } else {
+    petDock.edge = null;
+    petDock.tucked = false;
+    if (petDockTimer) {
+      clearInterval(petDockTimer);
+      petDockTimer = null;
+    }
+    pushPetDock();
+  }
+}
+
 function createPetWindow() {
   if (petWindow) {
     petWindow.show();
@@ -363,11 +502,21 @@ function createPetWindow() {
   const state = readState();
   const { width, height } = petWindowSize();
   const area = screen.getPrimaryDisplay().workArea;
+  // 上次保存的位置可能因为换分辨率/拔显示器跑到屏幕外 → 先夹回可见区域
+  const initial = petBounds.clampToWorkArea(
+    {
+      x: state.petX ?? area.x + area.width - width - 24,
+      y: state.petY ?? area.y + area.height - height - 24,
+      width,
+      height,
+    },
+    area,
+  );
   petWindow = new BrowserWindow({
     width,
     height,
-    x: state.petX ?? area.x + area.width - width - 24,
-    y: state.petY ?? area.y + area.height - height - 24,
+    x: initial.x,
+    y: initial.y,
     frame: false,
     transparent: true,
     resizable: false,
@@ -477,6 +626,17 @@ function setupIpc() {
       const x = Number(point && point.x);
       const y = Number(point && point.y);
       if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+      // 从收纳态直接拖：先滑出来，再按正常拖拽走
+      if (petDock.tucked) untuckPet();
+      if (petDock.edge) {
+        petDock.edge = null;
+        petDock.tucked = false;
+        if (petDockTimer) {
+          clearInterval(petDockTimer);
+          petDockTimer = null;
+        }
+        pushPetDock();
+      }
       const [wx, wy] = petWindow.getPosition();
       petDrag = { offsetX: x - wx, offsetY: y - wy };
       if (petDragTimer) clearInterval(petDragTimer);
@@ -487,11 +647,16 @@ function setupIpc() {
         }
         try {
           const cursor = screen.getCursorScreenPoint();
+          const size = petWindow.getBounds();
           const nextX = Math.trunc(cursor.x - petDrag.offsetX);
           const nextY = Math.trunc(cursor.y - petDrag.offsetY);
-          if (Number.isFinite(nextX) && Number.isFinite(nextY)) {
-            petWindow.setPosition(nextX, nextY, false);
-          }
+          if (!Number.isFinite(nextX) || !Number.isFinite(nextY)) return;
+          // 活动范围不超出桌面：拖拽时实时夹进当前显示器工作区
+          const clamped = petBounds.clampToWorkArea(
+            { x: nextX, y: nextY, width: size.width, height: size.height },
+            petWorkArea({ x: nextX, y: nextY, width: size.width, height: size.height }),
+          );
+          petWindow.setPosition(clamped.x, clamped.y, false);
         } catch {
           stopPetDrag();
         }
@@ -503,7 +668,13 @@ function setupIpc() {
   ipcMain.on('pet:drag-move', () => {
     /* 已改为主进程跟随光标；保留空处理器兼容旧前端 */
   });
-  ipcMain.on('pet:drag-end', stopPetDrag);
+  // 松手：吸附贴边 + 自动收纳
+  ipcMain.on('pet:drag-end', () => {
+    stopPetDrag();
+    settlePetAfterDrag();
+  });
+  // 渲染层点贴边把手（悬停已能自动滑出，这里保留手动入口）
+  ipcMain.on('pet:untuck', () => untuckPet());
   ipcMain.on('pet:hide', stopPetDrag);
   ipcMain.on('app:quit', stopPetDrag);
   // 透明区域点击穿透开关（渲染层按桌宠像素命中结果调用）
@@ -564,13 +735,49 @@ function setupIpc() {
     if (!Number.isFinite(width) || !Number.isFinite(height)) return;
     const w = Math.max(200, Math.min(520, Math.round(width)));
     const h = Math.max(240, Math.min(620, Math.round(height)));
+    // 聊天面板展开时先滑出，免得长高后卡在屏幕外
+    if (petDock.tucked) untuckPet();
     try {
       const before = petWindow.getBounds();
-      petWindow.setBounds({ x: before.x, y: before.y + before.height - h, width: w, height: h });
+      const next = petBounds.clampToWorkArea(
+        { x: before.x, y: before.y + before.height - h, width: w, height: h },
+        petWorkArea({ x: before.x, y: before.y + before.height - h, width: w, height: h }),
+      );
+      // 贴边状态保持贴边（右/底对齐）
+      if (petDock.edge) {
+        const area = petWorkArea(next);
+        if (petDock.edge === 'right') next.x = area.x + area.width - w;
+        if (petDock.edge === 'left') next.x = area.x;
+        if (petDock.edge === 'bottom') next.y = area.y + area.height - h;
+        if (petDock.edge === 'top') next.y = area.y;
+      }
+      petWindow.setBounds(next);
+      // 面板很高时退出可收纳状态，避免关掉聊天又突然吸回边上
+      if (h > 380 && petDock.edge) {
+        petDock.edge = null;
+        petDock.tucked = false;
+        if (petDockTimer) {
+          clearInterval(petDockTimer);
+          petDockTimer = null;
+        }
+        pushPetDock();
+      }
     } catch {
       /* ignore */
     }
   });
+
+  // 换分辨率 / 拔显示器 / 任务栏挪动后，把桌宠夹回桌面范围
+  const reclampPet = () => {
+    if (!petWindow || petWindow.isDestroyed()) return;
+    try {
+      setPetBounds(petBounds.clampToWorkArea(petWindow.getBounds(), petWorkArea()));
+    } catch {
+      /* ignore */
+    }
+  };
+  screen.on('display-metrics-changed', reclampPet);
+  screen.on('display-removed', reclampPet);
 }
 
 /** 桌面版自动截图（用于 CI / 自检）：STARNEST_SHOT=<目录> 时截主窗口与桌宠窗口后退出 */
