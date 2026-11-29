@@ -140,6 +140,8 @@ export default function EnginesPage(_props: { params?: URLSearchParams }) {
   const blender = engines.find((item) => item.id === 'blender');
   const qwen = engines.find((item) => item.id === 'qwen27b');
   const swift = engines.find((item) => item.id === 'swift15');
+  // 本机没装本地模型控制台 / 没装模型时，整段「本地大模型」不显示（避免把「未安装」渲染成读取失败）
+  const localModelsUsable = [qwen, swift].some((item) => Boolean(item && (item.installed || item.running)));
   const runningCount = engines.filter((item) => item.running).length;
   const gpuOwner = conflicts?.gpuOwner ?? null;
   const gpuOwnerTitle = gpuOwner ? engineDisplayTitle(gpuOwner) : '';
@@ -319,37 +321,41 @@ export default function EnginesPage(_props: { params?: URLSearchParams }) {
         </Button>
       </section>
 
-      {/* ---------------------------------------- 本地大模型 */}
-      <div className="eng-section-label">
-        <Icon name="cpu" size={13} />
-        <span>本地大模型</span>
-        <span className="tiny muted">文本 / 视觉 · OpenAI 兼容 8000 / 8080 · 与 ComfyUI 显存互斥</span>
-      </div>
+      {/* ---------------------------------------- 本地大模型（未安装控制台时整段隐藏，避免误报） */}
+      {localModelsUsable ? (
+        <>
+          <div className="eng-section-label">
+            <Icon name="cpu" size={13} />
+            <span>本地大模型</span>
+            <span className="tiny muted">文本 / 视觉 · OpenAI 兼容 8000 / 8080 · 与 ComfyUI 显存互斥</span>
+          </div>
 
-      <div className="eng-local-grid">
-        <LocalModelCard
-          id="qwen27b"
-          engine={qwen}
-          config={config}
-          backendState={backendState}
-          tick={tick}
-          conflicts={conflicts}
-          onRefresh={handleRefresh}
-          onNavigate={navigate}
-          onConflictsRefresh={() => void loadConflicts(true)}
-        />
-        <LocalModelCard
-          id="swift15"
-          engine={swift}
-          config={config}
-          backendState={backendState}
-          tick={tick}
-          conflicts={conflicts}
-          onRefresh={handleRefresh}
-          onNavigate={navigate}
-          onConflictsRefresh={() => void loadConflicts(true)}
-        />
-      </div>
+          <div className="eng-local-grid">
+            <LocalModelCard
+              id="qwen27b"
+              engine={qwen}
+              config={config}
+              backendState={backendState}
+              tick={tick}
+              conflicts={conflicts}
+              onRefresh={handleRefresh}
+              onNavigate={navigate}
+              onConflictsRefresh={() => void loadConflicts(true)}
+            />
+            <LocalModelCard
+              id="swift15"
+              engine={swift}
+              config={config}
+              backendState={backendState}
+              tick={tick}
+              conflicts={conflicts}
+              onRefresh={handleRefresh}
+              onNavigate={navigate}
+              onConflictsRefresh={() => void loadConflicts(true)}
+            />
+          </div>
+        </>
+      ) : null}
 
       {/* ---------------------------------------- 图像 / 3D 引擎 */}
       <div className="eng-section-label">

@@ -531,6 +531,23 @@ function setupIpc() {
     }
   });
 
+  // 通用「选文件夹」：设置页指定模型存放目录 / 引擎启动目录时用（网页版拿不到原生对话框，返回 null）
+  ipcMain.handle('app:pick-directory', async (_event, opts) => {
+    try {
+      const owner = mainWindow && !mainWindow.isDestroyed() ? mainWindow : null;
+      const title = (opts && typeof opts.title === 'string' && opts.title) || '选择文件夹';
+      const result = await dialog.showOpenDialog(owner, {
+        title,
+        properties: ['openDirectory', 'createDirectory'],
+        buttonLabel: '用这个文件夹',
+      });
+      if (result.canceled || !result.filePaths?.length) return null;
+      return result.filePaths[0];
+    } catch {
+      return null;
+    }
+  });
+
   ipcMain.handle('pet:bounds', () => {
     if (!petWindow || petWindow.isDestroyed()) return null;
     try {

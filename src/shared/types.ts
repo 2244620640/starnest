@@ -608,6 +608,8 @@ export interface EngineConfig {
   /** 启动参数（不含 --listen/--port，由服务端拼接） */
   comfyArgs?: string;
   comfyPort?: number;
+  /** 模型存放目录（自定义模型根；留空 = 跟随 ComfyUI 目录下的 models/） */
+  modelRoot?: string;
   blenderPath?: string;
   /** 本地模型控制台（控制台/tools/modelctl.cmd）的绝对路径 */
   localModelCtl?: string;

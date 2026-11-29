@@ -2534,12 +2534,12 @@ body.pet-window-mode #root {
   --luxe-chip: rgba(120, 108, 92, 0.07);
   position: relative;
   flex: 0 0 auto;
-  width: 288px;
+  width: 344px;
   max-width: 100%;
   background: rgba(255, 253, 249, 0.96);
   color: var(--luxe-ink);
   border: 1px solid var(--luxe-line);
-  border-radius: 18px;
+  border-radius: 22px;
   box-shadow: 0 10px 30px -12px rgba(70, 60, 45, 0.28), 0 2px 8px -4px rgba(70, 60, 45, 0.16);
   z-index: 6;
   -webkit-app-region: no-drag;
@@ -2566,12 +2566,12 @@ body.pet-window-mode #root {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   padding: 0;
   font-size: 13px;
   border: 0;
-  border-radius: 9px;
+  border-radius: 999px;
   background: transparent;
   color: var(--luxe-mute);
   cursor: pointer;
@@ -2602,10 +2602,11 @@ body.pet-window-mode #root {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 8px;
+  padding: 10px 10px 2px;
   display: flex;
   flex-direction: column;
   gap: 6px;
+  max-height: 190px;
 }
 .pet-window-chat-empty {
   font-size: 11px;
@@ -2630,11 +2631,13 @@ body.pet-window-mode #root {
   background: #6f665a;
   color: #fffdf9;
 }
+/* 极简单行输入条：对标 Win11 搜索框（胶囊、无边框感、图标靠右） */
 .pet-window-chat-input {
   display: flex;
-  align-items: flex-end;
-  gap: 3px;
-  padding: 7px 8px;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 6px 4px 8px;
+  border-radius: 999px;
 }
 /* 工程绑定浮层：绝对定位在输入框上方，不占用对话行高度 */
 .pet-window-chat .pet-chat-wsbox {
@@ -2649,30 +2652,32 @@ body.pet-window-mode #root {
   padding: 8px;
   z-index: 7;
 }
-/* 文本输入框：随内容增高变宽，无黑边低对比 */
+/* 极简单行输入：固定 32px 高，不随内容长高（Win11 搜索框观感） */
 .pet-window-chat-input .pet-chat-input {
   flex: 1;
   min-width: 0;
-  min-height: 30px;
-  max-height: 96px;
-  padding: 6px 4px;
+  height: 32px;
+  min-height: 32px;
+  max-height: 32px;
+  padding: 7px 2px;
   font-size: 12.5px;
   line-height: 18px;
   color: var(--luxe-ink);
   background: transparent;
   border: 0;
-  border-radius: 8px;
+  border-radius: 999px;
   outline: none;
   resize: none;
-  overflow-y: auto;
+  overflow: hidden;
+  white-space: nowrap;
   font-family: inherit;
 }
 .pet-window-chat-input .pet-chat-input::placeholder { color: #b3aa9d; }
 .pet-window-chat-input .voice-input-btn {
-  padding: 5px 8px;
+  padding: 4px 8px;
   font-size: 11px;
   border: 0;
-  border-radius: 9px;
+  border-radius: 999px;
   background: var(--luxe-chip);
   color: var(--luxe-ink);
   cursor: pointer;
@@ -2681,11 +2686,11 @@ body.pet-window-mode #root {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   flex: 0 0 auto;
   border: 0;
-  border-radius: 9px;
+  border-radius: 999px;
   background: #6f665a;
   color: #fffdf9;
   cursor: pointer;

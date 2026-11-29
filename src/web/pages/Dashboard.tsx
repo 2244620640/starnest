@@ -122,6 +122,8 @@ export default function DashboardPage() {
     const status = (engineSnapshot.data?.engines ?? []).find((item) => item.id === id);
     return { id, status, info: localEngineInfo(id, status) };
   });
+  // 未安装控制台/模型的本机不展示这两行：只显示真正可用的本地大模型（没有就整卡隐藏）
+  const visibleLocalEngines = localEngines.filter(({ status }) => Boolean(status && (status.installed || status.running)));
 
   const dismissOnboard = useMemo(() => loadLocal('onboard.dismissed', false), []);
 
@@ -187,6 +189,7 @@ export default function DashboardPage() {
         ))}
       </div>
 
+      {visibleLocalEngines.length ? (
       <Card
         title={
           <>
@@ -203,7 +206,7 @@ export default function DashboardPage() {
         }
       >
         <div className="eng-dash-list">
-          {localEngines.map(({ id, status, info }) => {
+          {visibleLocalEngines.map(({ id, status, info }) => {
             const running = Boolean(status?.running);
             const installed = status ? status.installed : undefined;
             return (
@@ -250,6 +253,7 @@ export default function DashboardPage() {
           更细的启停、日志与 curl 示例在「引擎工作台」。
         </div>
       </Card>
+      ) : null}
 
       {showOnboard ? (
         <Card
