@@ -96,9 +96,11 @@ $node = Join-Path $env:USERPROFILE '.dsh\dsh-runtimes\dsh-primary-runtime\depend
 
 ---
 
-## 6. 从零重置并上传（本次用的流程）
+## 6. 从零重置并上传（本次用的流程 + 血泪教训）
 
-> 适用：仓库里是旧结构（`desktop/` 平铺、没有 `versions/`），要按新结构**干净重来**。
+> ⚠️ **千万不要用 `git switch --orphan` 做重置**：它会把**已跟踪文件从工作区删掉**（只剩未跟踪/被忽略的目录）。
+> 2026-11-29 就因此把整个源码树清空过一次（幸好 `.git` 里对象都在，`git checkout main` 恢复了）。
+> 正确姿势是 `git checkout --orphan`（**保留工作区文件**）+ `git reset` 清暂存区。
 
 ```powershell
 # 0) 先备份远端历史（关键！否则对方的历史提交会丢）
@@ -106,32 +108,44 @@ git fetch origin
 git branch -f backup-remote origin/main
 git bundle create backups/remote-history-<日期>.bundle origin/main
 
-# 1) 确保工作区是「要上传的最终状态」且门禁全绿
-git status --short
+# 1) 确认工作区就是要上传的最终状态，且门禁全绿（见 §4）
+git status --short          # 应为空
 
-# 2) 造一个全新历史的单提交（不动工作区内容）
-git switch --orphan repo-reset
+# 2) ✅ 正确：checkout --orphan 保留文件；再 reset 清空暂存区
+git checkout --orphan repo-fresh
+git reset
 git add -A
-git commit -m "chore: 仓库结构重置（三个版本 amd-desktop / nvidia-laptop / universal）+ 上传协议"
+#    —— 立刻核对有没有混入大件（应为几百个文件，不是十万个）——
+git diff --cached --name-only | Measure-Object -Line
+git diff --cached --name-only | Select-String '^(node_modules/|data/|dist/|dist-desktop/|backups/|\.tmp/)'
+#    若有输出 → 立即 git reset 并检查 .gitignore 是否在工作区
 
-# 3) 让 main 指向这个新历史，并强推
+# 3) 提交并从旧历史留一份本地备份
+git branch -f legacy-main main
+git commit -m "chore: 仓库结构重置（三版本 + 上传协议）"
+
+# 4) 让 main 指向新历史并强推
 git branch -M main
 git push --force origin main
 
-# 4) 校验
+# 5) 校验（远端应 364 个文件、单提交）
 git ls-remote origin refs/heads/main
-git fetch origin && git ls-tree -r --name-only origin/main | Select-Object -First 20
+git fetch origin
+git ls-tree -r --name-only origin/main | Measure-Object -Line
+git ls-tree -r --name-only origin/main | Select-String '^versions/'
 ```
 
-**回滚**（万一把东西弄丢了）：
+**回滚**（万一又把工作区弄没了）：
 
 ```powershell
-git checkout -b restore backup-remote      # 本地分支直接恢复
-# 或从 bundle 恢复：
+git checkout main                 # 只要 main 还在，工作区立刻恢复（最快）
+# 或
+git checkout -b restore legacy-main
+# 或从 bundle 恢复远端历史：
 git clone backups/remote-history-<日期>.bundle restored-repo
 ```
 
----
+**三个版本的本地分支约定**：`main` 是唯一上传分支；`legacy-main` / `backup-remote` 只做本地备份，不推。
 
 ## 7. 日常同步（多机开发）
 
