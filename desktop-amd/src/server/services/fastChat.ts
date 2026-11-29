@@ -21,7 +21,7 @@ export interface FastChatResult {
   error?: string;
 }
 
-async function call(messages: Array<{ role: string; content: string }>, timeoutMs: number, maxTokens: number): Promise<string> {
+async function call(messages: Array<{ role: string; content: string }>, timeoutMs: number, maxTokens: number, temperature = 0.8): Promise<string> {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
@@ -39,7 +39,7 @@ async function call(messages: Array<{ role: string; content: string }>, timeoutM
         // - 非贪婪 + presence_penalty 抑制小模型复读
         // - num_predict 封顶整句长度
         options: {
-          temperature: 0.8,
+          temperature,
           top_p: 0.9,
           top_k: 40,
           presence_penalty: 1.5,
@@ -68,7 +68,7 @@ export async function preloadFastModel(): Promise<{ ok: boolean; ms: number; err
   }
 }
 
-export async function fastChat(system: string, user: string, opts: { timeoutMs?: number; maxTokens?: number } = {}): Promise<FastChatResult> {
+export async function fastChat(system: string, user: string, opts: { timeoutMs?: number; maxTokens?: number; temperature?: number } = {}): Promise<FastChatResult> {
   const started = now();
   try {
     const text = await call(
@@ -78,6 +78,7 @@ export async function fastChat(system: string, user: string, opts: { timeoutMs?:
       ],
       opts.timeoutMs ?? 15_000,
       opts.maxTokens ?? 160,
+      opts.temperature ?? 0.8,
     );
     return { ok: Boolean(text), text, ms: now() - started, model: MODEL };
   } catch (error) {
