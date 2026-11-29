@@ -82,3 +82,18 @@ Electron 闭环日志：识图出话（7647ms · 未知游戏）：稳住，别�
 
 - 前台窗口检测依赖 PowerShell（每次 5s 缓存），非游戏进程可能被全屏启发式误判 → 用黑名单缓解
 - `vramFromProbe` 在 AMD 无 rocm-smi 时 free 可能为 null（显示总显存仍可用）
+
+## 气泡送显自检（确保文字真的显示）
+
+- 桌宠收到 `pet:game-say` → `setBubble(文本)` 显示 8 秒 → 回执 `pet:say-ack` 给主进程打日志
+- 自检：设 `STARNEST_SAY_TEST="测试文本"`（可选 `STARNEST_SAY_TEST_LOOP=1`），启动 Electron 后日志成对出现：
+  ```
+  已发送测试气泡：敌人从中路压过来了
+  桌宠气泡已显示：敌人从中路压过来了
+  ```
+- 实测同时看到真实识图台词送显：`桌宠气泡已显示：稳住，别急`
+
+## HUD 文字增强（OCR → 识图提示）
+
+识图前先跑本地 RapidOCR 读整帧文字（CPU 约 1.5s），把 `hudText` 喂给视觉模型，
+提示里标注「OCR 读到的画面文字（HUD/字幕，可信）」，减少小字读数幻觉。
