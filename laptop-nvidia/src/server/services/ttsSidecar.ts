@@ -1,7 +1,7 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { APP_ROOT } from '../env.ts';
+import { APP_ROOT, RESOURCES_DIR } from '../env.ts';
 import { errorMessage, now } from '../utils.ts';
 
 /**
@@ -256,7 +256,8 @@ export class PyTtsSidecar {
 
 /* ------------------------------------------------------------------ 实例 */
 
-const SCRIPTS = path.join(APP_ROOT, 'scripts');
+// 打包后 sidecar 脚本在 resources/scripts（APP_ROOT 会指到解压根目录，那里没有 scripts）
+const SCRIPTS = path.join(RESOURCES_DIR || APP_ROOT, 'scripts');
 
 export const kokoroSidecar = new PyTtsSidecar({
   id: 'kokoro',
@@ -267,7 +268,7 @@ export const kokoroSidecar = new PyTtsSidecar({
     STARNEST_KOKORO_MODEL: process.env.STARNEST_KOKORO_MODEL ?? '',
     STARNEST_KOKORO_VOICES: process.env.STARNEST_KOKORO_VOICES ?? '',
     STARNEST_PYTHON: python,
-    PYTHONPATH: [path.join(APP_ROOT, 'scripts', 'tts-shims'), process.env.PYTHONPATH ?? ''].filter(Boolean).join(path.delimiter),
+    PYTHONPATH: [path.join(SCRIPTS, 'tts-shims'), process.env.PYTHONPATH ?? ''].filter(Boolean).join(path.delimiter),
   }),
 });
 
@@ -288,7 +289,7 @@ export const indexttsSidecar = new PyTtsSidecar({
     HF_ENDPOINT: process.env.HF_ENDPOINT || 'https://hf-mirror.com',
     // Xet 仓库会被 hf-mirror 重定向到 cas-bridge.xethub.hf.co，国内常读超时 → 强制走普通 HTTP
     HF_HUB_DISABLE_XET: '1',
-    PYTHONPATH: [path.join(APP_ROOT, 'scripts', 'tts-shims'), process.env.PYTHONPATH ?? ''].filter(Boolean).join(path.delimiter),
+    PYTHONPATH: [path.join(SCRIPTS, 'tts-shims'), process.env.PYTHONPATH ?? ''].filter(Boolean).join(path.delimiter),
   }),
 });
 

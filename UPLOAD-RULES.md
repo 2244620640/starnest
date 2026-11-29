@@ -128,6 +128,12 @@ git sparse-checkout add laptop-nvidia
 git sparse-checkout disable
 ```
 
+> 笔记本这台机对应：`git sparse-checkout set laptop-nvidia`（根目录的说明文件始终保留；另两个版本仍在仓库里）。
+
+> 清理提醒：`data/`、`dist/`、`dist-desktop/`、`assets/pets/` 都能重建；但 `data/tts-venv`（torch/cu128，约 6GB）与
+> `data/tts-engine/checkpoints_2`（IndexTTS-2 权重，约 11GB）是**要重新下载的**，清理前先确认，别顺手删掉。
+```
+
 `data/`（数据库/模型/venv，约 15GB）与 `node_modules/`（约 300MB）是本地运行时数据，**不入库**；
 `desktop-amd/data`、`desktop-amd/node_modules` 是指向仓库根的目录联接（junction），换机器需各自准备。
 
