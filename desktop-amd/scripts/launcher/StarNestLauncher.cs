@@ -66,6 +66,51 @@ static class StarNestLauncher
         Console.WriteLine("  地址：" + url);
         Console.WriteLine();
 
+        // ---- 默认：拉起桌面窗口（Electron），不是浏览器 ----
+        bool forceWeb = args.Contains("--web");
+        string electron = forceWeb ? null : FindElectron(root);
+        if (!forceWeb && electron != null)
+        {
+            Console.WriteLine("  启动方式：桌面窗口（Electron）");
+            Console.WriteLine("  关闭本窗口 = 退出星巢（后端是它的子进程，会一起退出）");
+            Console.WriteLine();
+
+            int fcode = EnsureFrontendBuilt(node, root);
+            if (fcode != 0)
+            {
+                Console.WriteLine("  [错误] 前端构建失败（退出码 " + fcode + "），请看上面的报错。");
+                return Fail();
+            }
+
+            Environment.SetEnvironmentVariable("STARNEST_NODE", node);
+            Environment.SetEnvironmentVariable("ELECTRON_RUN_AS_NODE", null);
+            Console.WriteLine("  正在打开桌面窗口…（首次启动约 3–8 秒）");
+            var psi = new ProcessStartInfo(electron, ".");
+            psi.WorkingDirectory = root;
+            psi.UseShellExecute = false;
+            try
+            {
+                var ep = Process.Start(psi);
+                if (ep == null) return Fail();
+                ep.WaitForExit();
+                Console.WriteLine();
+                Console.WriteLine("  桌面窗口已关闭（退出码 " + ep.ExitCode + "）。");
+                return ep.ExitCode;
+            }
+            catch (Exception err)
+            {
+                Console.WriteLine("  [错误] 启动桌面窗口失败：" + err.Message);
+                Console.WriteLine("         可改用 --web 以浏览器方式打开。");
+                return Fail();
+            }
+        }
+        if (!forceWeb && electron == null)
+        {
+            Console.WriteLine("  [提示] 未找到 Electron（node_modules\\electron\\dist\\electron.exe），本次改用浏览器模式。");
+            Console.WriteLine("         要桌面窗口：在版本目录执行  node node_modules\\electron\\install.js  再重试。");
+            Console.WriteLine();
+        }
+
         // ---- 已有实例？判断是否需要重启 ----
         bool needBuild = NeedBuild(root);
         long uptimeMs = ProbeUptimeMs(port);
@@ -130,6 +175,27 @@ static class StarNestLauncher
             return Fail();
         }
         return 0;
+    }
+
+    /* ------------------------------------------------------------ 桌面窗口 */
+
+    static string FindElectron(string root)
+    {
+        try
+        {
+            string exe = Path.Combine(root, "node_modules", "electron", "dist", "electron.exe");
+            return File.Exists(exe) ? exe : null;
+        }
+        catch { return null; }
+    }
+
+    static int EnsureFrontendBuilt(string node, string root)
+    {
+        if (!NeedBuild(root)) return 0;
+        Console.WriteLine("  前端源码有改动，正在重建（约 3 秒）…");
+        int code = RunNode(node, root, new[] { Path.Combine("node_modules", "vite", "bin", "vite.js"), "build" });
+        if (code == 0) Console.WriteLine("  前端构建完成。");
+        return code;
     }
 
     static void OpenBrowser(string node, string root, string url)
