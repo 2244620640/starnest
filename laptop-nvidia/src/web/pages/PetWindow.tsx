@@ -592,47 +592,6 @@ export default function PetWindowPage(_props: { params?: URLSearchParams }) {
               {chatSending ? <p className="pet-window-chat-empty">……正在想</p> : null}
             </div>
           ) : null}
-          {ttsOn ? (
-            <div className="pet-chat-ttsbar">
-              <span className="tiny muted">语音</span>
-              <select
-                className="pet-chat-ttsselect"
-                value={ttsEnginePref}
-                onChange={(event) => {
-                  const next = event.target.value as 'auto' | 'indextts' | 'kokoro' | 'sapi';
-                  setTtsEnginePrefState(next);
-                  setTtsEngine(next);
-                }}
-                title="引擎：IndexTTS-2 最像真人（显存约 6GB），Kokoro 最快"
-              >
-                <option value="auto">自动（优先 IndexTTS-2）</option>
-                {ttsOptions.engines
-                  .filter((engine) => engine.available)
-                  .map((engine) => (
-                    <option key={engine.id} value={engine.id}>
-                      {engine.label}
-                    </option>
-                  ))}
-              </select>
-              <select
-                className="pet-chat-ttsselect"
-                value={ttsVoicePref}
-                onChange={(event) => {
-                  setTtsVoicePrefState(event.target.value);
-                  setTtsVoice(event.target.value);
-                }}
-                title="音色：ref: 开头是真人参考样本（零样本克隆）"
-              >
-                {ttsOptions.voices
-                  .filter((voice) => ttsEnginePref === 'auto' || ttsEnginePref === 'indextts' || voice.engine !== 'indextts')
-                  .map((voice) => (
-                    <option key={voice.id} value={voice.id}>
-                      {voice.label}
-                    </option>
-                  ))}
-              </select>
-            </div>
-          ) : null}
           <div className="pet-window-chat-input">
             <button
               type="button"
@@ -643,7 +602,7 @@ export default function PetWindowPage(_props: { params?: URLSearchParams }) {
                 if (!workspaceOpen) void refreshWorkspaceRecent();
               }}
             >
-              📁
+              <Icon name="folder" size={13} />
             </button>
             <textarea
               ref={chatInputRef}
@@ -680,7 +639,7 @@ export default function PetWindowPage(_props: { params?: URLSearchParams }) {
                 if (!next) stopTts();
               }}
             >
-              {speaking ? '⏹' : ttsOn ? '🔊' : '🔇'}
+              {speaking ? '⏹' : <Icon name={ttsOn ? 'volume' : 'mute'} size={13} />}
             </button>
             <button
               type="button"

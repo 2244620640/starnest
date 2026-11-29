@@ -58,8 +58,8 @@ if ($Setup) { $targets += @('nsis') }
 
 foreach ($t in $targets) {
   $isDir = $t -eq '--dir'
-  $args = @($builder) + @('--win') + @($t) + @('--config', 'desktop/electron-builder.yml')
-  if ($isDir) { $args = @($builder, '--win', '--dir', '--config', 'desktop/electron-builder.yml') }
+  $args = @($builder) + @('--win') + @($t) + @('--config', 'apps/desktop/electron-builder.yml')
+  if ($isDir) { $args = @($builder, '--win', '--dir', '--config', 'apps/desktop/electron-builder.yml') }
   Write-Host ">>> electron-builder $t"
   & $node @args
   if ($LASTEXITCODE -ne 0) { throw "electron-builder $t failed: $LASTEXITCODE" }
