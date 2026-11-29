@@ -286,6 +286,12 @@ static class StarNestLauncher
         catch { }
 
         candidates.Add(DefaultRoot);
+        // three-version repo (2026-11-30 restructure): root has desktop-amd / laptop-nvidia / universal
+        // laptop first, then universal, then desktop-amd
+        foreach (string sub in new[] { "laptop-nvidia", "universal", "desktop-amd" })
+        {
+            candidates.Add(Path.Combine(DefaultRoot, sub));
+        }
 
         foreach (string c in candidates)
         {
