@@ -11,7 +11,7 @@ $repo = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 $src = Join-Path $repo 'scripts\launcher\StarNestLauncher.cs'
 $outDir = Join-Path $repo 'dist-desktop'
 $out = Join-Path $outDir 'StarNest-launcher.exe'
-$icon = Join-Path $repo 'desktop\build\icon.ico'
+$icon = Join-Path $repo 'apps\desktop\build\icon.ico'
 
 if (-not (Test-Path $src)) { throw "launcher source missing: $src" }
 New-Item -ItemType Directory -Force $outDir | Out-Null

@@ -2635,9 +2635,18 @@ body.pet-window-mode #root {
 .pet-window-chat-input {
   display: flex;
   align-items: center;
-  gap: 2px;
-  padding: 4px 6px 4px 8px;
+  gap: 3px;
+  padding: 4px 5px 4px 7px;
   border-radius: 999px;
+}
+/* emoji 图标（📁/🔇）统一去彩，和灰阶 SVG 图标同一种观感 */
+.pet-window-chat-input .pet-window-chat-icon {
+  filter: grayscale(1) brightness(0.85);
+  opacity: 0.72;
+}
+.pet-window-chat-input .pet-window-chat-icon.on,
+.pet-window-chat-input .pet-window-chat-icon:hover {
+  opacity: 1;
 }
 /* 工程绑定浮层：绝对定位在输入框上方，不占用对话行高度 */
 .pet-window-chat .pet-chat-wsbox {
@@ -2674,13 +2683,20 @@ body.pet-window-mode #root {
 }
 .pet-window-chat-input .pet-chat-input::placeholder { color: #b3aa9d; }
 .pet-window-chat-input .voice-input-btn {
-  padding: 4px 8px;
+  padding: 3px 6px;
   font-size: 11px;
   border: 0;
   border-radius: 999px;
+  background: transparent;
+  color: var(--luxe-mute);
+  cursor: pointer;
+  filter: none;
+  opacity: 0.85;
+}
+.pet-window-chat-input .voice-input-btn:hover {
   background: var(--luxe-chip);
   color: var(--luxe-ink);
-  cursor: pointer;
+  opacity: 1;
 }
 .pet-window-chat-send {
   display: inline-flex;

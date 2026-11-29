@@ -163,6 +163,18 @@ export const Icons = {
       <path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" />
     </svg>
   ),
+  volume: (p: IconProps) => (
+    <svg {...base(p)}>
+      <path d="M4 9.5h3L12 5.5v13L7 14.5H4a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1Z" />
+      <path d="M16 9a4.2 4.2 0 0 1 0 6M18.8 6.4a8 8 0 0 1 0 11.2" />
+    </svg>
+  ),
+  mute: (p: IconProps) => (
+    <svg {...base(p)}>
+      <path d="M4 9.5h3L12 5.5v13L7 14.5H4a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1Z" />
+      <path d="m16.5 9.5 5 5m0-5-5 5" />
+    </svg>
+  ),
   terminal: (p: IconProps) => (
     <svg {...base(p)}>
       <rect x="2.5" y="4" width="19" height="16" rx="2.5" />
