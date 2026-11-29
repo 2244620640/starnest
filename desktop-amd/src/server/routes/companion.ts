@@ -1,3 +1,4 @@
+import { fastChat } from '../services/fastChat.ts';
 import { workspaceBrief } from '../services/workspaceBrief.ts';
 import { addMemory, buildMemoryBlock, buildMemoryContext, forgetMemory, listMemories, recallMemories, suggestMemoryFromText, touchMemories } from '../services/memory.ts';
 import { proactiveText } from '../services/proactive.ts';
@@ -1406,6 +1407,8 @@ export default async function companionRoutes(app: FastifyInstance) {
           .optional(),
         /** 用户选中的工程目录（可选）：后端只取目录结构摘要注入提示词 */
         workspace: z.string().max(500).optional(),
+        /** 游戏模式走本地小模型快线（预热常驻，50–90ms） */
+        fast: z.boolean().optional(),
       })
       .safeParse(req.body ?? {});
     if (!parsed.success) return reply.code(400).send({ error: '参数不合法：roommateId 与 message 必填' });
@@ -1418,7 +1421,18 @@ export default async function companionRoutes(app: FastifyInstance) {
       const text = pickOne(pool.length ? pool : def.catchphrases) ?? catchphraseOf(roommateId);
       return { text, source: 'fallback' as const, roommateId };
     };
-    const target = bubbleProvider(def);
+      // 快线：游戏模式用本地小模型（预热后 50–90ms 整句）
+  if (parsed.data.fast) {
+    const mem = buildMemoryBlock(roommateId, parsed.data.message);
+    const system =
+      `你是「${def.name}」，${def.title}。用口语化中文回一句（≤40字），有性格、像真人朋友，不复述用户的话，不解释自己是AI。` +
+      (mem.text ? `\n你记得：${mem.text.slice(0, 260)}` : '');
+    const quick = await fastChat(system, parsed.data.message);
+    if (quick.ok) return { text: quick.text, source: 'fast-local', roommateId, ms: quick.ms };
+    req.log.warn({ err: quick.error }, '快线失败，回退普通链路');
+  }
+
+const target = bubbleProvider(def);
     // 演示引擎（mock）的回复是通用演示文案，不适合桌宠角色语气：直接回落台词
     if (!target || target.provider.id === 'mock') return fallback();
     // 工程上下文：用户可从桌宠面板选一个工程目录，这里只取结构摘要（≤1200 字），不读源码

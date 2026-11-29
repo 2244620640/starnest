@@ -407,6 +407,7 @@ export default function PetWindowPage(_props: { params?: URLSearchParams }) {
         message: text,
         history,
         workspace: workspace || undefined,
+        fast: gameKind !== 'none',
       });
       const reply = (res.text ?? '').trim() || '……';
       setChatMessages((prev) => [...prev, { role: 'assistant', text: reply, at: Date.now() }]);
