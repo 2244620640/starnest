@@ -3,6 +3,9 @@
 > 这份文件是给**下一个接手的 AI / 开发者**看的。开始任何改动前，先读完本文 + `docs/PROJECT_LAYOUT.md` + `docs/HANDOVER.md`。
 > 目标：任何人在任何时刻中断，接手者都能在 5 分钟内知道「什么在哪、谁负责、下一步做什么、不许动什么」。
 
+
+> ⚠️ **三个版本各自完整**：本文件在每个版本目录里也有一份（内容相同），改动共享逻辑要同时改三个目录，见 `UPLOAD-RULES.md` §5。
+
 ## 1. 项目是什么
 
 星巢（StarNest）是一个**完全本地运行的私人 AI 工作台**：统一接入本地模型与厂商 API，提供对话、文档、代码、图像、视频、3D、桌宠与宿舍陪伴。
@@ -44,61 +47,24 @@ $pnpm = Join-Path $env:USERPROFILE '.dsh\dsh-runtimes\dsh-primary-runtime\depend
 ## 3. 目录地图（**新文件只能放进这些地方**）
 
 ```
-G:\GPT_prj\ai\
-├─ AGENTS.md                  ← 本文件（协作规则，必须维护）
-├─ README.md                  ← 用户向说明（快速开始、功能、接入指南）
-├─ package.json / tsconfig.json / vite.config.ts / pnpm-workspace.yaml
-├─ start.cmd                  ← Web 版一键启动
-├─ versions/                 ← 三个版本（**互相独立**）：amd-desktop/（台式 A 卡）/ nvidia-laptop/（笔记本 N 卡）/ universal/（全平台整合）
-├─ apps/                     ← 各端外壳（业务逻辑仍在 src/）
-│  ├─ desktop/               ← Electron 桌面壳（台式机与笔记本共用唯一一份）
-│  └─ pwa/                   ← （可选）手机浏览器 PWA，与笔记本无关
+G:\GPT_prj\ai/
+├─ AGENTS.md                  ← 本文件（协作规则）
+├─ README.md                  ← 项目说明（三版本怎么选）
+├─ UPLOAD-RULES.md            ← 仓库上传规则（边界/禁传/门禁/重置回滚）
+├─ PROJECT-GOALS.md           ← 项目目标
+├─ .gitignore                 ← 本地忽略
 │
-├─ 版本档案：versions/<版本>/profile.json + README（用 STARNEST_PLATFORM 选择，默认 amd-desktop）
-├─ dist-desktop/              ← 安装包产物（Setup.exe / Portable.exe / win-unpacked），不入库
-├─ progress/                  ← 进度图片库（pages/qa/house/agent/comfy/desktop + README 索引）
-├─ backups/                   ← 发布包备份，按日期时间建子目录（如 2026-11-27_2256/），已 gitignore
-├─ src/
-│  ├─ shared/                 ← 前后端共享，纯 TS，禁止 import React/Node API
-│  │   ├─ types.ts            ← 全部领域类型（唯一事实来源）
-│  │   ├─ catalog.ts          ← 厂商预设目录（新增厂商改这里）
-│  │   └─ characters.ts       ← 9 位住客设定 + chibiSvg 立绘生成 + 每日日常定义
-│  ├─ server/
-│  │   ├─ index.ts            ← 启动、插件、静态托管、路由注册（**改动需谨慎**）
-│  │   ├─ env.ts              ← 路径/端口常量（PATHS.*）
-│  │   ├─ db.ts               ← SQLite 建表 + kv/settings/providers/activities
-│  │   ├─ gateway.ts          ← 统一模型网关（OpenAI/Anthropic/Gemini/Ollama/mock 流式）
-│  │   ├─ utils.ts            ← uid/now/clamp/safeName/resolveInside/sealSecret…
-│  │   ├─ services/           ← 无路由的业务能力（assets/mediaJobs/mockArt/blender/extract…）
-│  │   └─ routes/             ← 每个文件一个领域路由，默认导出 async (app) => {}
-│  │                            companion-input.ts 是智能陪伴（读屏/代操作）路由
-│  └─ web/
-│      ├─ App.tsx             ← 应用外壳（侧边栏/顶栏/命令面板/桌宠挂载）
-│      ├─ main.tsx            ← React 入口
-│      ├─ lib/                ← api/router/appContext/pets 等无 UI 逻辑
-│      ├─ components/         ← 跨页面复用组件（ui/icons/PetDock/ModelPicker/Markdown）
-│      ├─ pages/              ← 每页一个文件，默认导出页面组件
-│      └─ styles/             ← app.css（设计系统）+ 各模块自己的 *.css
-├─ data/                      ← 运行时数据（**不要放源码**，不要提交大文件）
-│  ├─ starnest.db             ← SQLite（会话/文档/任务/住客/设置）
-│  ├─ uploads/                ← 用户上传的原始文件
-│  ├─ media/{images,videos,renders}/ ← 生成物（对外 URL /media/...）
-│  ├─ exports/                ← 导出的 Markdown 等（对外 URL /api/exports/...）
-│  ├─ scripts/                ← 生成的 bpy 脚本
-│  └─ backup/                 ← 写入前备份（代码工作区）
-├─ workspace/                 ← 代码工作室沙箱根目录（用户自己的代码）
-├─ assets/pets/               ← 桌宠素材包（外部授权素材，按需下载，见 docs/pets.md）
-├─ docs/                      ← 文档（交接协议见第 7 节）
-│  ├─ PROJECT_LAYOUT.md       ← 目录与数据流详解
-│  ├─ REPO-LAYOUT.md          ← 桌面/移动/整合三端目录与构建（本文件配套）
-│  ├─ AI-HANDOVER-PROMPT.md   ← 交给另一个 AI 的接手提示词（不含密钥）
-│  ├─ HANDOVER.md             ← 当前状态板 / 下一步（**每轮工作结束必须更新**）
-│  ├─ pets.md                 ← 桌宠素材来源与授权
-│  ├─ modules/<module>.md     ← 每个模块的详细交接文档
-│  └─ reports/<name>.md       ← 实机性能 / 收益报告（如 comfyui-perf-2026-11-26.md）
-├─ scripts/                   ← dev/start/doctor/smoke/verify-ui/capture-screenshots/electron-dev/build-desktop/make-icon/fetch-pets/reset-demo-data/mock-comfyui
-└─ .tmp/                      ← 临时文件（截图、调试产物），用完即删，已被 gitignore
+├─ desktop-amd/               ← 台式 A 卡端（完整独立项目）
+│  ├─ src/{shared,server,web}   ├─ apps/{desktop,pwa}   ├─ scripts/   ├─ assets/
+│  ├─ docs/   ├─ version.json   ├─ package.json / tsconfig.json / vite.config.ts
+│  └─ AGENTS.md / README.md
+├─ laptop-nvidia/             ← 笔记本 N 卡端（同上结构，cu128 + TensorRT）
+└─ universal/                 ← 全平台整合版（同上结构，version.json 带两套档案）
 ```
+
+三个版本目录**各自完整**（`src / apps / scripts / assets / docs / version.json / package.json …`），
+改一个不影响另外两个。根目录只放说明与规则文件，不再放代码。
+
 
 **禁止**：在仓库根目录或 `src/` 里随手放截图、测试图片、临时 JSON、backup 文件、`*.log`。
 所有临时产物放 `.tmp/`（验证完删除）；**进度/验收截图一律放 `progress/<分类>/`**（禁止写回 `docs/` 或仓库根），并在 `progress/README.md` 索引里登记；截图脚本默认输出 `progress/pages/`。
@@ -151,7 +117,7 @@ G:\GPT_prj\ai\
 
 ## 7.5 上传协议（必读）
 
-仓库上传/重置/回滚/多机同步的规则见 **`docs/GIT-PROTOCOL.md`**：三个版本目录边界、禁止上传的清单、
+仓库上传/重置/回滚/多机同步的规则见 **`UPLOAD-RULES.md`（仓库根）**：三个版本目录边界、禁止上传的清单、
 提交信息规范、上传前门禁、SSH 认证、从零重置与回滚步骤。**上传任何东西前先读它。**
 
 ## 8. 数据与隐私边界

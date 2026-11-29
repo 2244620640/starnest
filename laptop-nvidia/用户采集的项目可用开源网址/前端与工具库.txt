@@ -1,0 +1,32 @@
+# 星巢自身依赖的前端 / 后端开源库
+# （这些不是"外部项目"，而是 package.json 里实际用到的库；单列出来便于核对许可与来源）
+
+## 前端
+- React 19 — https://github.com/facebook/react — MIT — 界面框架（`src/web/`）
+- Vite 7 — https://github.com/vitejs/vite — MIT — 构建/开发服务器（`vite.config.ts`）
+- TypeScript 5 — https://github.com/microsoft/TypeScript — Apache-2.0 — 全项目类型
+- three.js — https://github.com/mrdoob/three.js — MIT — 3D 页 GLB 预览（`src/web/pages/Studio3D.tsx`）
+- html2canvas — https://github.com/niklasvh/html2canvas — MIT — 页面截图保存（画廊/分享）
+- marked — https://github.com/markedjs/marked — MIT — Markdown 渲染
+- dompurify — https://github.com/cure53/DOMPurify — Apache-2.0 / MPL-2.0 双许可 — Markdown 清洗
+- pdfjs-dist — https://github.com/mozilla/pdf.js — Apache-2.0 — PDF 正文抽取（`src/server/services/extract.ts`）
+- mammoth — https://github.com/mwilliamson/mammoth.js — BSD-2-Clause — DOCX 抽取
+- xlsx（SheetJS）— https://github.com/SheetJS/sheetjs — Apache-2.0 — 表格读写
+- fflate — https://github.com/101arrowz/fflate — MIT — zip 解压（docx/xlsx/pptx）
+
+## 后端
+- Fastify 5 — https://github.com/fastify/fastify — MIT — HTTP 服务（`src/server/index.ts`）
+- zod — https://github.com/colinhacks/zod — MIT — 请求参数校验
+- node:sqlite（Node 24 内置）— https://nodejs.org/api/sqlite.html — Node 许可 — 本地数据库（`src/server/db.ts`）
+- tsx — https://github.com/privatenumber/tsx — MIT — 直接跑 TS（`--import tsx`）
+
+## 桌面壳与打包
+- Electron 38 — https://github.com/electron/electron — MIT — 桌面三窗口（主/桌宠/小屋壁纸，`desktop/main.cjs`）
+- electron-builder 26 — https://github.com/electron-userland/electron-builder — MIT — NSIS 安装包 + 便携版
+- esbuild — https://github.com/evanw/esbuild — MIT — 后端打单文件（`dist/server/server.mjs`）
+
+## 本地模型与服务（本机，不属于项目依赖）
+- Ollama — https://github.com/ollama/ollama — MIT — 本地小模型（`qwen3:8b` 等）
+- vLLM（Qwen3.8-27B 走 radiance 镜像）— https://github.com/vllm-project/vllm — Apache-2.0
+- HWiNFO（传感器共享内存）— https://www.hwinfo.com — 专有软件（个人免费）— 九州风神控制台/系统监控读传感器
+- aria2c — https://github.com/aria2/aria2 — GPL-2.0 — 断点续传下载大模型（本机 1.37.0）

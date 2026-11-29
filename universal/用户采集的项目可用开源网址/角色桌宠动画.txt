@@ -1,0 +1,13 @@
+# aboutme-pets（桌宠 sprite 素材与动作）
+- 地址：https://github.com/hunmer/aboutme-pets
+- 用途：桌面桌宠与宿舍住客的 sprite 素材包（走路/待机/动作帧），星巢的 `assets/pets/` 素材管线
+  按该项目的目录与 `index.json` 结构组织；桌宠窗口（`#/pet`）与界面内桌宠共用同一套素材。
+- 许可：**CC BY-NC-SA 4.0**（禁止商用；公开使用须署名原作者；二次分发须同协议）
+- 接入位置：
+  - 素材：`assets/pets/<包名>/`（`index.json` + 动作帧图）
+  - 后端：`src/server/routes/pets.ts`、`scripts/fetch-pets.mjs`
+  - 前端：`src/web/lib/pets.tsx`（`SpritePlayer` / `usePetPacks`）、`src/web/components/PetDock.tsx`、
+    `src/web/pages/PetWindow.tsx`
+  - 文档：`docs/pets.md`
+- 备注：sprite 元数据（frameWidth/frameHeight）非法时 `SpritePlayer` 会回退到代码绘制的 chibi SVG，
+  不会出现空白 canvas；桌宠改用「跟随 AI 模型名」显示（设置 → 桌宠与宿舍可切回住客名）。

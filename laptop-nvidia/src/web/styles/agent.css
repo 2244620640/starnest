@@ -1,0 +1,1317 @@
+/* ==========================================================================
+   星巢 StarNest · 联网创作 Agent（对话内流水线 + 设置小节）
+   设计系统 v2：只用 app.css 的 token（surface / line / text / accent / ok / warn / err），
+   不写死颜色、不写渐变与发光；深色与浅色主题自动适配。
+   ========================================================================== */
+
+/* ------------------------------------------------------------------ 对话页：模式提示条 / 开关 */
+
+.agent-mode-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 6px 20px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+
+.agent-mode-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--accent-soft);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 11.5px;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.agent-mode-chip:hover {
+  border-color: var(--line-strong);
+}
+.agent-mode-chip.off {
+  background: var(--surface-2);
+  color: var(--text-2);
+}
+
+.agent-mode-link {
+  border: none;
+  background: none;
+  padding: 0;
+  font-family: inherit;
+  font-size: 11.5px;
+  color: var(--accent);
+  cursor: pointer;
+}
+.agent-mode-link:hover {
+  text-decoration: underline;
+}
+
+.agent-composer-toggle {
+  height: 24px;
+  padding: 0 9px;
+  font-family: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+  color: var(--text-2);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.agent-composer-toggle:hover {
+  border-color: var(--line-strong);
+  color: var(--text);
+}
+.agent-composer-toggle.on {
+  background: var(--accent-soft);
+  border-color: var(--line-strong);
+  color: var(--accent);
+}
+
+.agent-intent-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------------ 进度卡片 */
+
+/* 一次联网创作 = 用户消息 + 进度卡片 + 完成摘要（同一个消息块内） */
+.agent-run {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+
+.agent-card {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--surface);
+  box-shadow: none;
+}
+
+.agent-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.agent-card-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  min-width: 0;
+}
+.agent-card-title svg {
+  color: var(--accent);
+}
+
+.agent-card-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.agent-chip-spinner {
+  width: 11px;
+  height: 11px;
+  border-width: 1.4px;
+}
+
+/* 进度条 */
+.agent-progress {
+  height: 3px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.agent-progress > i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+  transition: width 0.22s ease;
+}
+
+/* 7 步时间线 */
+.agent-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.agent-step {
+  display: flex;
+  gap: 10px;
+  min-width: 0;
+  padding: 4px 0;
+}
+
+.agent-step-rail {
+  width: 16px;
+  flex: none;
+  display: flex;
+  justify-content: center;
+  padding-top: 2px;
+  position: relative;
+}
+.agent-step:not(:last-child) .agent-step-rail::after {
+  content: '';
+  position: absolute;
+  top: 20px;
+  bottom: -10px;
+  left: 50%;
+  width: 1px;
+  transform: translateX(-50%);
+  background: var(--line);
+}
+
+.agent-step-icon {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.agent-step-icon.pending {
+  width: 7px;
+  height: 7px;
+  margin-top: 5px;
+  background: var(--line-strong);
+}
+.agent-step-icon.done {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+.agent-step-icon.error {
+  background: var(--err-soft);
+  color: var(--err);
+}
+.agent-step-spinner {
+  width: 13px;
+  height: 13px;
+  border-width: 1.5px;
+}
+
+.agent-step-main {
+  min-width: 0;
+  flex: 1;
+  display: grid;
+  gap: 2px;
+}
+.agent-step-head {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  min-width: 0;
+  font-size: 12.4px;
+  color: var(--text-2);
+}
+.agent-step.pending .agent-step-head {
+  color: var(--text-3);
+}
+.agent-step.running .agent-step-head,
+.agent-step.done .agent-step-head {
+  color: var(--text);
+}
+.agent-step.error .agent-step-head {
+  color: var(--err);
+}
+.agent-step-index {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--text-3);
+  flex: none;
+  min-width: 12px;
+}
+.agent-step-title {
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.agent-step-live {
+  font-size: 11px;
+  color: var(--text-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.agent-step-detail {
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+.agent-step-detail > summary {
+  cursor: pointer;
+  width: fit-content;
+  font-size: 11px;
+  color: var(--text-3);
+  list-style: none;
+}
+.agent-step-detail > summary::-webkit-details-marker {
+  display: none;
+}
+.agent-step-detail > summary::before {
+  content: '› ';
+  color: var(--text-3);
+}
+.agent-step-detail[open] > summary::before {
+  content: '⌄ ';
+}
+.agent-step-detail-body {
+  padding: 5px 9px;
+  margin-top: 4px;
+  border-left: 2px solid var(--line);
+  border-radius: 0 var(--r-sm) var(--r-sm) 0;
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: 11.8px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 180px;
+  overflow: auto;
+}
+
+/* 实时日志 */
+.agent-live-log {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: 11.5px;
+  line-height: 1.55;
+  min-width: 0;
+  word-break: break-word;
+}
+.agent-live-log > span:last-child {
+  min-width: 0;
+}
+
+.agent-logs {
+  font-size: 11.5px;
+  color: var(--text-2);
+}
+.agent-logs > summary {
+  cursor: pointer;
+  color: var(--text-3);
+  font-size: 11.5px;
+}
+.agent-log-list {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 8px 10px;
+  max-height: 190px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  display: grid;
+  gap: 2px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text-2);
+}
+.agent-log-list li {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+.agent-log-list li > span:last-child {
+  min-width: 0;
+  word-break: break-word;
+}
+.agent-log-time {
+  color: var(--text-3);
+  flex: none;
+}
+
+/* 分区：来源 / 参考图 / 提示词 / 生成图 */
+.agent-section {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.agent-section-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+  color: var(--text);
+}
+.agent-section-head .spacer {
+  flex: 1;
+}
+
+.agent-sources {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.agent-source {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px 9px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--bg);
+  color: var(--text-2);
+  font-size: 12px;
+  text-decoration: none;
+}
+.agent-source:hover {
+  border-color: var(--line-strong);
+  color: var(--text);
+}
+.agent-source-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+.agent-source-domain {
+  flex: none;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--text-3);
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.agent-source svg {
+  color: var(--text-3);
+  flex: none;
+}
+
+.agent-refs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.agent-ref {
+  width: 88px;
+  height: 88px;
+  padding: 0;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  overflow: hidden;
+  cursor: zoom-in;
+  display: grid;
+  place-items: center;
+}
+.agent-ref:hover {
+  border-color: var(--line-strong);
+}
+.agent-ref img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.agent-thumb-fallback {
+  display: grid;
+  place-items: center;
+  gap: 3px;
+  font-size: 10.5px;
+  color: var(--text-3);
+  width: 100%;
+  height: 100%;
+  padding: 6px;
+  text-align: center;
+}
+.agent-thumb-fallback.large {
+  min-height: 160px;
+}
+
+/* 提示词 */
+.agent-prompt {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+}
+.agent-prompt-summary {
+  font-size: 12px;
+  color: var(--text-2);
+  line-height: 1.65;
+}
+.agent-prompt-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+  min-width: 0;
+}
+.agent-prompt-row:first-of-type {
+  border-top: none;
+}
+.agent-prompt-label {
+  flex: none;
+  width: 30px;
+  padding-top: 2px;
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+.agent-prompt-text {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  line-height: 1.7;
+  color: var(--text-2);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.agent-tags {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.agent-tag {
+  font-size: 10.8px;
+  font-family: var(--mono);
+  color: var(--text-2);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 1px 7px;
+  background: var(--surface-2);
+}
+
+/* 生成图 */
+.agent-images {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 10px;
+}
+.agent-image {
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.agent-image-open {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: zoom-in;
+}
+.agent-image img {
+  display: block;
+  width: 100%;
+  max-height: 380px;
+  object-fit: contain;
+  background: var(--surface-2);
+}
+.agent-image-foot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-top: 1px solid var(--line);
+  font-size: 11px;
+}
+.agent-image-foot a {
+  color: var(--accent);
+  text-decoration: none;
+}
+.agent-image-foot a:hover {
+  text-decoration: underline;
+}
+
+/* 失败 / 停止 / 完成 */
+.agent-error {
+  display: grid;
+  gap: 7px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--err-soft);
+}
+.agent-error-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--err);
+  font-size: 12.5px;
+}
+.agent-error-message {
+  font-size: 12px;
+  color: var(--text);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.agent-error-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 11.8px;
+  color: var(--text-2);
+}
+.agent-error-hint svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--warn);
+}
+
+.agent-error-retry {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 11.8px;
+  color: var(--text-2);
+  line-height: 1.6;
+}
+.agent-error-retry svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--accent);
+}
+.agent-error-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.agent-stopped {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: 11.8px;
+}
+.agent-stopped svg {
+  color: var(--warn);
+}
+
+.agent-done-note {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--ok-soft);
+  color: var(--text-2);
+  font-size: 11.8px;
+}
+.agent-done-note svg {
+  color: var(--ok);
+}
+
+/* 结果归档到文档工作室 */
+.agent-archive {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  min-width: 0;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: 11.8px;
+}
+.agent-archive svg {
+  flex: none;
+}
+.agent-archive.saved {
+  background: var(--ok-soft);
+}
+.agent-archive.saved svg {
+  color: var(--ok);
+}
+.agent-archive.failed svg {
+  color: var(--warn);
+}
+.agent-archive .agent-mode-link {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+
+/* 摘要写入当前会话（主路径） */
+.agent-conversation {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  min-width: 0;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: 11.8px;
+}
+.agent-conversation svg {
+  flex: none;
+}
+.agent-conversation.saved {
+  background: var(--ok-soft);
+}
+.agent-conversation.saved svg {
+  color: var(--ok);
+}
+.agent-conversation.failed svg {
+  color: var(--warn);
+}
+.agent-conversation .spacer {
+  flex: 1;
+}
+
+.agent-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  min-width: 0;
+}
+
+/* 深链参数提示：已带 ?job= 参数 */
+.agent-param-note {
+  font-size: 10.8px;
+  color: var(--text-3);
+  white-space: nowrap;
+  border: 1px dashed var(--line-strong);
+  border-radius: 999px;
+  padding: 1px 7px;
+}
+
+/* ------------------------------------------------------------------ 批量角色插画 */
+
+.agent-batch-form {
+  display: grid;
+  gap: 12px;
+}
+
+.agent-batch-textarea {
+  width: 100%;
+  min-height: 132px;
+  resize: vertical;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+
+.agent-batch-options {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.agent-batch-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.agent-batch-card {
+  gap: 10px;
+}
+
+.agent-batch-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.agent-batch-item {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+}
+.agent-batch-item.running {
+  border-color: var(--line-strong);
+  background: var(--surface-2);
+}
+.agent-batch-item.failed {
+  border-color: var(--line-strong);
+}
+
+.agent-batch-item-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  font-size: 12.4px;
+  color: var(--text);
+}
+.agent-batch-item-index {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--text-3);
+  flex: none;
+}
+.agent-batch-item-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+.agent-batch-item-progress {
+  height: 2px;
+}
+
+.agent-batch-item-error {
+  margin-top: 2px;
+  padding: 8px 10px;
+}
+
+.agent-batch-item-result {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.agent-batch-thumbs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.agent-batch-thumb {
+  width: 78px;
+  height: 78px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  overflow: hidden;
+  background: var(--surface-2);
+  cursor: zoom-in;
+  flex: none;
+}
+.agent-batch-thumb:hover {
+  border-color: var(--line-strong);
+}
+.agent-batch-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.agent-batch-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  min-width: 0;
+  flex: 1;
+  font-size: 11.5px;
+  color: var(--text-2);
+}
+.agent-batch-steps {
+  font-size: 11px;
+}
+
+.agent-batch-primary {
+  flex: none;
+}
+
+.agent-batch-more {
+  font-size: 11px;
+  flex: none;
+}
+.agent-batch-more > summary {
+  cursor: pointer;
+  color: var(--text-3);
+  font-size: 11px;
+}
+.agent-batch-more-body {
+  display: grid;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.agent-batch-item-canceled {
+  padding: 2px 0 0;
+  color: var(--warn);
+}
+.agent-batch-cancel-result {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--warn-soft);
+  color: var(--text-2);
+  font-size: 11.8px;
+}
+.agent-batch-cancel-result svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--warn);
+}
+
+.agent-batch-persist {
+  display: grid;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+/* 批量历史面板 */
+.agent-batch-history {
+  display: grid;
+  gap: 8px;
+  margin-top: 2px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.agent-batch-history-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+}
+.agent-batch-history-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  max-height: 208px;
+  overflow: auto;
+}
+.agent-batch-history-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  padding: 2px 4px 2px 8px;
+}
+.agent-batch-history-row:hover {
+  border-color: var(--line-strong);
+}
+.agent-batch-history-main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  padding: 5px 2px;
+  border: none;
+  background: none;
+  font-family: inherit;
+  font-size: 12px;
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+}
+.agent-batch-history-main:disabled {
+  cursor: default;
+}
+.agent-batch-history-instructions {
+  font-weight: 500;
+  flex: none;
+}
+
+/* 运行历史弹窗 */
+.agent-history-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.agent-history-row {
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.agent-history-row.open {
+  border-color: var(--line-strong);
+  background: var(--surface);
+}
+.agent-history-main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  padding: 8px 10px;
+  border: none;
+  background: none;
+  font-family: inherit;
+  font-size: 12px;
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+}
+.agent-history-when {
+  flex: none;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--text-3);
+}
+.agent-history-title {
+  flex: none;
+  font-weight: 600;
+  font-size: 12.3px;
+}
+.agent-history-instruction {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-3);
+  font-size: 11.5px;
+}
+.agent-history-detail {
+  display: grid;
+  gap: 10px;
+  padding: 4px 12px 12px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--text-2);
+}
+.agent-history-section {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.agent-history-section > strong {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text-3);
+}
+.agent-history-prompt {
+  display: grid;
+  gap: 3px;
+  font-family: var(--mono);
+  font-size: 11.2px;
+  line-height: 1.65;
+  word-break: break-word;
+}
+.agent-history-thumbs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* ------------------------------------------------------------------ 可访问性 */
+
+/* 屏幕阅读器专用（步骤变化 aria-live 播报） */
+.agent-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.agent-card :is(button, a, summary):focus-visible,
+.agent-last-run :is(button, a):focus-visible,
+.agent-lightbox :is(button, a):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--r-sm);
+}
+
+/* ------------------------------------------------------------------ 上次联网创作结果（localStorage 缓存） */
+
+.agent-last-run {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--r);
+  background: var(--surface-2);
+}
+
+.agent-last-run-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+  color: var(--text-2);
+  min-width: 0;
+}
+.agent-last-run-head svg {
+  color: var(--accent);
+  flex: none;
+}
+.agent-last-run-head strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.agent-last-run-body {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  font-size: 11.8px;
+  color: var(--text-2);
+  line-height: 1.6;
+}
+
+.agent-last-run-row {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.agent-last-run-row > strong {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text-3);
+}
+.agent-last-run-row > span {
+  min-width: 0;
+  word-break: break-word;
+}
+
+.agent-last-run-images {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.agent-last-run-images img {
+  width: 88px;
+  height: 88px;
+  object-fit: cover;
+  display: block;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface-3);
+}
+
+/* 图片灯箱 */
+.agent-lightbox {
+  cursor: zoom-out;
+}
+.agent-lightbox-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: min(94vw, 1040px);
+  max-height: 90vh;
+  cursor: default;
+}
+.agent-lightbox-inner > img {
+  max-width: 100%;
+  max-height: calc(90vh - 54px);
+  object-fit: contain;
+  border-radius: var(--r);
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  display: block;
+}
+.agent-lightbox-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--text-2);
+}
+
+/* ------------------------------------------------------------------ 设置页：联网创作 Agent 小节 */
+
+.agent-settings-intro {
+  font-size: 12.3px;
+  line-height: 1.7;
+  color: var(--text-2);
+  margin-bottom: 12px;
+}
+
+.agent-settings-grid {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+
+.agent-settings-row {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 12px;
+}
+
+.agent-settings-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.agent-settings-model {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.agent-settings-model .select {
+  flex: 1;
+  min-width: 180px;
+}
+
+.agent-browser-test {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.agent-browser-test .input {
+  flex: 1;
+  min-width: 220px;
+}
+
+.agent-test-result {
+  margin-top: 8px;
+}
+
+.agent-test-preview {
+  flex-basis: 100%;
+  font-size: 11.5px;
+  line-height: 1.65;
+  color: var(--text-2);
+  word-break: break-word;
+}
+
+.agent-test-executable {
+  flex-basis: 100%;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.agent-test-error {
+  color: var(--err);
+  max-width: 100%;
+  word-break: break-word;
+}
+
+.agent-settings-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+/* ------------------------------------------------------------------ 响应式 */
+
+@media (max-width: 940px) {
+  .agent-mode-bar {
+    padding: 6px 16px;
+  }
+  .agent-card {
+    padding: 12px;
+  }
+  .agent-images {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  }
+  .agent-ref {
+    width: 72px;
+    height: 72px;
+  }
+  .agent-settings-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .agent-card-foot {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 620px) {
+  .agent-step-live {
+    display: none;
+  }
+  .agent-source-domain {
+    display: none;
+  }
+  .agent-settings-model .select {
+    min-width: 0;
+    width: 100%;
+  }
+  .agent-lightbox-inner {
+    max-width: 96vw;
+  }
+}

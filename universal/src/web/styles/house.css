@@ -1,0 +1,1589 @@
+/* ==========================================================================
+   小屋（fish-house 同构）—— 舞台运行时 / 主题面板 / 画布编辑器 / 宿舍嵌入
+   设计约定：
+   - 舞台内部允许有自己的暗色氛围（黑底 letterbox、奶油色气泡），属于「作品的一部分」；
+   - 所有可交互控件（顶栏、面板、编辑器、按钮、输入框）沿用 app.css 的设计 token
+     （--surface / --line / --text / --accent / --r…），深色模式自动跟随。
+   ========================================================================== */
+
+/* ------------------------------------------------------------------ 通用 */
+
+.house-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  color: #f6f3ec;
+  font-family: var(--font);
+  user-select: none;
+}
+
+.house-stage-frame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+  isolation: isolate;
+  cursor: pointer;
+  outline: none;
+}
+
+.house-stage--embed {
+  height: auto;
+}
+
+.house-stage--embed .house-stage-frame {
+  border-radius: inherit;
+  aspect-ratio: 16 / 9;
+  height: auto;
+}
+
+.house-stage--bare {
+  cursor: default;
+}
+
+.house-layer {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity var(--house-fade, 400ms) ease;
+  will-change: opacity;
+}
+
+.house-video,
+.house-canvas {
+  position: absolute;
+  inset: 0;
+  display: none;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: transparent;
+  pointer-events: none;
+}
+
+/* 画面适配：contain 完整显示（黑边），cover 铺满裁切 */
+.house-fit-contain .house-video {
+  object-fit: contain;
+}
+
+.house-fit-cover .house-video {
+  object-fit: cover;
+}
+
+.house-video::-webkit-media-controls {
+  display: none !important;
+}
+
+/* 下一节点预取用的隐藏 video / sprite 音效 audio */
+.house-prefetch,
+.house-sprite-audio {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ------------------------------------------------------------------ 空态 */
+
+.house-stage-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 28px;
+  text-align: center;
+  color: #5d5145;
+  background: radial-gradient(circle at 50% 35%, rgba(255, 248, 232, 0.98), rgba(247, 235, 215, 0.94));
+  z-index: 1;
+}
+
+.house-stage-empty-title {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.house-stage-empty-text {
+  max-width: 420px;
+  font-size: 12.5px;
+  line-height: 1.7;
+  opacity: 0.78;
+  white-space: pre-wrap;
+}
+
+.house-stage-empty-error {
+  max-width: 460px;
+  margin-top: 4px;
+  font-size: 11.5px;
+  color: #8a3b32;
+  word-break: break-all;
+}
+
+/* SSE 断线/恢复提示（可关闭，surface token） */
+.house-live-notice {
+  position: absolute;
+  left: 14px;
+  top: 14px;
+  z-index: 9;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: min(78%, 420px);
+  padding: 6px 8px 6px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-sm);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.house-live-notice.reconnecting {
+  border-color: color-mix(in srgb, var(--warn) 34%, transparent);
+  color: var(--warn);
+}
+
+.house-live-notice.recovered,
+.house-live-notice.synced {
+  border-color: color-mix(in srgb, var(--ok) 34%, transparent);
+  color: var(--ok);
+}
+
+.house-live-notice-dot {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: currentColor;
+  animation: house-live-pulse 1.4s ease-in-out infinite;
+}
+
+.house-live-notice-close {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0.7;
+}
+
+.house-live-notice-close:hover {
+  opacity: 1;
+  background: var(--panel-hover);
+}
+
+/* ------------------------------------------------------------------ 气泡 */
+
+.house-bubble {
+  position: absolute;
+  left: 50%;
+  bottom: 66px;
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(82%, 560px);
+  padding: 7px 14px 7px 12px;
+  border-radius: 999px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow-sm);
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  opacity: 0;
+  transform: translateX(-50%) translateY(8px);
+  transition: opacity 0.45s ease, transform 0.45s ease;
+  pointer-events: none;
+}
+
+.house-bubble.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.house-bubble-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.house-bubble-dot {
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #86e0a8;
+  box-shadow: 0 0 0 0 rgba(134, 224, 168, 0.55);
+  animation: house-bubble-pulse 1.9s ease-out infinite;
+}
+
+@keyframes house-bubble-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(134, 224, 168, 0.5);
+  }
+  70% {
+    box-shadow: 0 0 0 7px rgba(134, 224, 168, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(134, 224, 168, 0);
+  }
+}
+
+/* ------------------------------------------------------------------ 声音提示 / 工具条 */
+
+.house-sound-hint {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 7;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  animation: house-sound-pulse 2.2s ease-out infinite;
+}
+
+@keyframes house-sound-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(255, 214, 140, 0.55);
+  }
+  70% {
+    box-shadow: 0 0 0 9px rgba(255, 214, 140, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(255, 214, 140, 0);
+  }
+}
+
+.house-tools {
+  position: absolute;
+  right: 14px;
+  bottom: 12px;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 4px 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-sm);
+  opacity: 0.85;
+  transition: opacity 0.18s ease;
+}
+
+.house-tools:hover {
+  opacity: 1;
+}
+
+.house-tools-name {
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11.5px;
+  color: var(--text-2);
+}
+
+.house-tools-live {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin: 0 1px 0 2px;
+  border-radius: 50%;
+  background: var(--ok);
+  opacity: 0.75;
+}
+
+.house-tools-live.off {
+  background: var(--warn);
+  animation: house-live-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes house-live-pulse {
+  0%,
+  100% {
+    opacity: 0.85;
+  }
+  50% {
+    opacity: 0.3;
+  }
+}
+
+.house-tools-node {
+  max-width: 130px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  font-size: 11px;
+  color: var(--text-2);
+}
+
+.house-tools-badge {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+  color: var(--accent);
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+
+.house-tools-sound {
+  display: inline-flex;
+  align-items: center;
+}
+
+.house-tool-link {
+  height: 24px;
+  padding: 0 6px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 11px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.house-tool-link:hover {
+  background: var(--panel-hover);
+  color: var(--text);
+}
+
+.house-tool-link.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.house-sound-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 28px;
+  height: 26px;
+  padding: 0 6px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.house-sound-btn:hover {
+  background: var(--panel-hover);
+  color: var(--text);
+}
+
+.house-tools-sound.muted .house-sound-btn {
+  color: var(--text-3);
+}
+
+.house-tools-sound.hint .house-sound-btn {
+  color: var(--accent);
+  background: var(--accent-soft);
+  padding: 0 10px;
+}
+
+.house-sound-text {
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------------ 全屏页 */
+
+.house-page {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #07070a;
+}
+
+.house-page-stage {
+  width: min(100vw, calc(100vh * 16 / 9));
+  height: min(100vh, calc(100vw * 9 / 16));
+}
+
+/* 非壁纸模式给顶栏留出安全距离，避免 1600×1000 下顶栏压住舞台约 10px */
+.house-page:not(.house-page--wallpaper) {
+  padding: 64px 0 16px;
+}
+
+.house-page:not(.house-page--wallpaper) .house-page-stage {
+  width: min(100vw, calc((100vh - 80px) * 16 / 9));
+  height: min(calc(100vh - 80px), calc(100vw * 9 / 16));
+}
+
+.house-page--wallpaper .house-page-stage {
+  width: 100vw;
+  height: 100vh;
+}
+
+.house-page--wallpaper .house-stage-frame {
+  background: #000;
+}
+
+.house-page-bar {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100vw - 24px);
+  padding: 7px 9px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-sm);
+  flex-wrap: wrap;
+}
+
+.house-page-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  padding: 0 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.house-page-brand:hover {
+  background: var(--surface-2);
+}
+
+.house-page-sub {
+  font-size: 11.5px;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+
+.house-page-panel {
+  position: absolute;
+  top: 72px;
+  right: 16px;
+  z-index: 11;
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100vh - 96px);
+  overflow: auto;
+  padding: 14px;
+  border-radius: var(--r-lg);
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-sm);
+}
+
+.house-page-panel-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.house-page-panel-foot .tiny {
+  flex: 1;
+  min-width: 0;
+}
+
+/* ------------------------------------------------------------------ 主题面板 */
+
+.house-theme-switcher {
+  display: grid;
+  gap: 10px;
+  color: var(--text);
+  position: relative;
+}
+
+.house-theme-switcher.dragover {
+  outline: 2px dashed color-mix(in srgb, var(--accent) 55%, transparent);
+  outline-offset: 4px;
+  border-radius: var(--r);
+}
+
+.house-theme-drop-hint {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r);
+  background: var(--surface-2);
+  border: 2px dashed color-mix(in srgb, var(--accent) 55%, transparent);
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.house-theme-warnings {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  padding: 9px 30px 9px 11px;
+  border-radius: var(--r-sm);
+  border: 1px solid color-mix(in srgb, var(--warn) 32%, transparent);
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-size: 11.5px;
+}
+
+.house-theme-warnings ul {
+  margin: 0;
+  padding-left: 16px;
+  display: grid;
+  gap: 2px;
+  color: var(--text-2);
+  line-height: 1.55;
+  max-height: 120px;
+  overflow: auto;
+}
+
+.house-theme-warnings-close {
+  position: absolute;
+  top: 5px;
+  right: 6px;
+  width: 20px;
+  height: 20px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--warn);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.house-theme-warnings-close:hover {
+  background: color-mix(in srgb, var(--warn) 16%, transparent);
+}
+
+.house-theme-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.house-theme-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.house-theme-title strong {
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.house-theme-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--r);
+  border: 1px dashed var(--line-strong);
+  background: var(--surface-2);
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+.house-theme-status--error {
+  border-color: rgba(176, 58, 50, 0.3);
+  background: var(--err-soft);
+  color: var(--err);
+}
+
+.house-theme-empty {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  padding: 16px;
+  border-radius: var(--r);
+  border: 1px dashed var(--line-strong);
+  background: var(--surface-2);
+}
+
+.house-theme-empty-title {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.house-theme-empty-text {
+  max-width: 460px;
+  font-size: 11.5px;
+  line-height: 1.7;
+  color: var(--text-3);
+}
+
+.house-theme-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(205px, 1fr));
+  gap: 10px;
+}
+
+.house-theme-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.house-theme-filter-label {
+  font-size: 11px;
+  color: var(--text-3);
+  margin-right: 1px;
+}
+
+.house-theme-filter-chip {
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 11px;
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.14s ease, background 0.14s ease, color 0.14s ease;
+}
+
+.house-theme-filter-chip:hover {
+  border-color: var(--line-strong);
+  color: var(--text);
+}
+
+.house-theme-filter-chip.active {
+  border-color: color-mix(in srgb, var(--accent) 32%, transparent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.house-theme-char-chip {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.house-theme-char-chip:hover,
+.house-theme-char-chip.active {
+  background: var(--ok-soft);
+  border-color: color-mix(in srgb, var(--ok) 34%, transparent);
+  color: var(--ok);
+}
+
+.house-theme-switcher.compact .house-theme-grid {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: thin;
+}
+
+.house-theme-switcher.compact .house-theme-card {
+  flex: 0 0 210px;
+}
+
+.house-theme-card {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 8px;
+  padding: 8px;
+  border-radius: var(--r);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.house-theme-card:hover {
+  border-color: var(--line-strong);
+}
+
+.house-theme-card.active {
+  border-color: color-mix(in srgb, var(--accent) 46%, transparent);
+  box-shadow: 0 0 0 1px var(--accent-soft);
+}
+
+.house-theme-cover {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  border-radius: calc(var(--r-sm) - 1px);
+  overflow: hidden;
+  background: linear-gradient(135deg, #1f2933, #3d4b58);
+  display: grid;
+  place-items: center;
+}
+
+.house-theme-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.house-theme-cover-fallback {
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.house-theme-active-badge {
+  position: absolute;
+  left: 6px;
+  top: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  color: var(--text-2);
+  font-size: 10px;
+}
+
+.house-theme-warning-badge {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--err-soft);
+  border: 1px solid color-mix(in srgb, var(--err) 34%, transparent);
+  color: var(--err);
+  font-size: 10px;
+  font-weight: 600;
+  cursor: help;
+}
+
+.house-theme-body {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  align-content: start;
+}
+
+.house-theme-name {
+  font-size: 12.5px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.house-theme-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.house-theme-desc {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 11px;
+  line-height: 1.55;
+  color: var(--text-3);
+}
+
+.house-theme-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.house-theme-actions .btn {
+  flex: none;
+}
+
+/* ------------------------------------------------------------------ 宿舍嵌入 */
+
+.dorm-house-card {
+  overflow: hidden;
+}
+
+.dorm-house-stage {
+  width: 100%;
+  background: #000;
+}
+
+.dorm-house-themes {
+  padding: 10px 14px 14px;
+  border-top: 1px solid var(--line);
+}
+
+.dorm-house-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 14px 10px;
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+
+/* ------------------------------------------------------------------ 画布编辑器 */
+
+.house-canvas-loading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 40px 0;
+  justify-content: center;
+  color: var(--text-2);
+  font-size: 12.5px;
+}
+
+.house-canvas-empty {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 44px 16px;
+  color: var(--text-2);
+  text-align: center;
+}
+
+.house-canvas-editor {
+  display: grid;
+  grid-template-columns: 236px minmax(0, 1fr) 300px;
+  gap: 14px;
+  align-items: start;
+}
+
+/* ---------------------------------------------------------------- 素材库左列 */
+
+.house-canvas-library-panel {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  max-height: calc(86vh - 220px);
+  overflow: auto;
+  padding-right: 2px;
+  min-width: 0;
+}
+
+.house-canvas-lib-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.house-canvas-lib-head strong {
+  font-size: 12.5px;
+}
+
+.house-canvas-lib-add {
+  display: grid;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+}
+
+.house-canvas-lib-modes {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.house-canvas-lib-modes button {
+  flex: 1;
+  height: 22px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 11px;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.house-canvas-lib-modes button.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.house-canvas-lib-add .input,
+.house-canvas-lib-add .select {
+  height: 28px;
+  font-size: 11.5px;
+}
+
+.house-canvas-lib-error {
+  color: var(--err);
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
+.house-canvas-lib-list {
+  display: grid;
+  gap: 6px;
+}
+
+.house-canvas-lib-item {
+  display: grid;
+  gap: 3px;
+  padding: 7px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+}
+
+.house-canvas-lib-name {
+  font-size: 11.5px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.house-canvas-lib-meta {
+  font-size: 10px;
+  color: var(--text-3);
+}
+
+.house-canvas-lib-replace {
+  display: grid;
+  gap: 4px;
+}
+
+.house-canvas-lib-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.house-canvas-lib-btn {
+  height: 20px;
+  padding: 0 7px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: 10.5px;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.house-canvas-lib-btn:hover {
+  color: var(--text);
+  border-color: var(--line-strong);
+}
+
+.house-canvas-lib-btn.danger {
+  color: var(--err);
+  border-color: color-mix(in srgb, var(--err) 28%, transparent);
+}
+
+.house-canvas-lib-empty {
+  padding: 8px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--r-sm);
+  color: var(--text-3);
+  font-size: 10.5px;
+  line-height: 1.6;
+}
+
+.house-canvas-lib-local {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  color: var(--warn);
+}
+
+.house-canvas-lib-thumb-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.house-canvas-lib-unused {
+  margin-left: 5px;
+  padding: 0 5px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--warn) 32%, transparent);
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-size: 9.5px;
+  font-weight: 500;
+  vertical-align: 1px;
+}
+
+.house-canvas-conflict-list {
+  display: grid;
+  gap: 6px;
+}
+
+.house-canvas-conflict-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  font-size: 12px;
+}
+
+.house-canvas-tip-infos {
+  display: grid;
+  gap: 4px;
+  padding: 8px 10px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 11px;
+}
+
+.house-canvas-tip-infos ul {
+  margin: 0;
+  padding-left: 16px;
+  display: grid;
+  gap: 2px;
+  color: var(--text-2);
+  line-height: 1.5;
+  max-height: 120px;
+  overflow: auto;
+}
+
+.house-canvas-lib-thumb {
+  width: 34px;
+  height: 22px;
+  object-fit: cover;
+  border-radius: 4px;
+  border: 1px solid var(--line);
+  background: var(--surface-3);
+}
+
+/* 警告角标点击定位：整卡可点 */
+.house-canvas-node-warning {
+  cursor: pointer;
+}
+
+.house-canvas-node-warning:hover {
+  background: color-mix(in srgb, var(--err) 22%, transparent);
+}
+
+.house-canvas-form.flash {
+  animation: house-form-flash 1.1s ease;
+}
+
+@keyframes house-form-flash {
+  0%,
+  100% {
+    box-shadow: none;
+  }
+  30% {
+    box-shadow: 0 0 0 3px var(--accent-soft);
+    border-radius: var(--r-sm);
+  }
+}
+
+.house-canvas-main {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.house-canvas-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.house-canvas-library {
+  width: 190px;
+  height: 30px;
+  font-size: 12px;
+  padding: 0 24px 0 9px;
+}
+
+.house-canvas-connect-hint {
+  padding: 5px 10px;
+  border-radius: var(--r-sm);
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 11.5px;
+}
+
+.house-canvas-viewport {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1000 / 620;
+  border-radius: 10px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-2);
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+}
+
+.house-canvas-viewport:active {
+  cursor: grabbing;
+}
+
+.house-canvas-board {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform-origin: 0 0;
+  will-change: transform;
+  background-image: radial-gradient(circle, rgba(110, 106, 99, 0.18) 1px, transparent 1px);
+  background-size: 20px 20px;
+  touch-action: none;
+  user-select: none;
+}
+
+.house-canvas-zoom {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+}
+
+.house-canvas-zoom-btn,
+.house-canvas-zoom-reset {
+  height: 24px;
+  min-width: 24px;
+  padding: 0 6px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 12px;
+  font-family: inherit;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.house-canvas-zoom-btn.percent {
+  min-width: 46px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.house-canvas-zoom-reset {
+  font-size: 11px;
+  border-left: 1px solid var(--line);
+  border-radius: 0 6px 6px 0;
+}
+
+.house-canvas-zoom-btn:hover,
+.house-canvas-zoom-reset:hover {
+  background: var(--surface);
+  color: var(--text);
+}
+
+.house-canvas-edges {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: var(--text-3);
+  overflow: visible;
+}
+
+.house-canvas-edge-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 14;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+
+.house-canvas-edge-line {
+  fill: none;
+  stroke: color-mix(in srgb, var(--text-2) 62%, transparent);
+  stroke-width: 1.6;
+}
+
+.house-canvas-edge.active .house-canvas-edge-line {
+  stroke: var(--accent);
+  stroke-width: 2.4;
+}
+
+.house-canvas-node {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  padding: 4px 7px;
+  border-radius: 8px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  cursor: grab;
+  user-select: none;
+  overflow: hidden;
+}
+
+.house-canvas-node:active {
+  cursor: grabbing;
+}
+
+.house-canvas-node.loop {
+  border-color: color-mix(in srgb, var(--ok) 46%, transparent);
+}
+
+.house-canvas-node.selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+.house-canvas-node.connectable {
+  cursor: crosshair;
+}
+
+.house-canvas-node.connect-source {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.house-canvas-node-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.house-canvas-node-meta {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 9.5px;
+  color: var(--text-3);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.house-canvas-node-loop {
+  color: var(--ok);
+}
+
+.house-canvas-node-material {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.house-canvas-node-delete {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(176, 58, 50, 0.35);
+  background: var(--surface);
+  color: var(--err);
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+/* 节点右上角素材体检角标（红点 + 数量，hover 看 warnings 列表） */
+.house-canvas-node-warning {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 4px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  border: 1px solid rgba(176, 58, 50, 0.4);
+  background: var(--err-soft);
+  color: var(--err);
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: help;
+}
+
+.house-canvas-node.has-warning .house-canvas-node-delete {
+  right: 21px;
+}
+
+.house-canvas-asset-warnings {
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--warn) 32%, transparent);
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-size: 11px;
+  font-family: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.house-canvas-tip-warnings {
+  display: grid;
+  gap: 4px;
+  padding: 8px 10px;
+  border-radius: var(--r-sm);
+  border: 1px solid color-mix(in srgb, var(--warn) 30%, transparent);
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-size: 11px;
+}
+
+.house-canvas-tip-warnings ul {
+  margin: 0;
+  padding-left: 16px;
+  display: grid;
+  gap: 2px;
+  color: var(--text-2);
+  line-height: 1.5;
+  max-height: 120px;
+  overflow: auto;
+}
+
+.house-canvas-node-delete:hover {
+  background: var(--err-soft);
+}
+
+.house-canvas-form {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  max-height: calc(86vh - 220px);
+  overflow: auto;
+  padding-right: 2px;
+}
+
+.house-canvas-form-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.house-canvas-form-head strong {
+  font-size: 12.5px;
+}
+
+.house-canvas-switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.house-canvas-pos {
+  font-size: 11px;
+  color: var(--text-2);
+}
+
+.house-canvas-edge-info {
+  padding: 6px 9px;
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text-2);
+  word-break: break-all;
+}
+
+.house-canvas-tip {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--r);
+  border: 1px dashed var(--line-strong);
+  background: var(--surface-2);
+  font-size: 11.5px;
+  color: var(--text-2);
+}
+
+.house-canvas-tip ul {
+  margin: 0;
+  padding-left: 16px;
+  display: grid;
+  gap: 4px;
+  line-height: 1.6;
+}
+
+.house-canvas-footer-note {
+  min-width: 0;
+  max-width: 46%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11.5px;
+  text-align: left;
+}
+
+.house-canvas-error {
+  color: var(--err);
+  white-space: normal;
+}
+
+.house-canvas-warn {
+  color: var(--warn);
+  white-space: normal;
+}
+
+.house-canvas-ok {
+  color: var(--ok);
+  white-space: normal;
+}
+
+.house-canvas-as {
+  width: 168px;
+  height: 30px;
+  font-size: 12px;
+}
+
+/* ------------------------------------------------------------------ 响应式 / 动效偏好 */
+
+@media (max-width: 1240px) {
+  .house-canvas-editor {
+    grid-template-columns: 220px minmax(0, 1fr);
+  }
+
+  .house-canvas-form {
+    grid-column: 1 / -1;
+    max-height: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .house-canvas-editor {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .house-canvas-form {
+    max-height: none;
+  }
+
+  .house-canvas-library-panel {
+    max-height: 240px;
+  }
+}
+
+@media (max-width: 1024px) {
+  /* 窄屏安全间距：气泡与工具条不再只剩几像素 */
+  .house-bubble {
+    bottom: 76px;
+    max-width: min(86%, 520px);
+  }
+
+  .house-tools {
+    right: 14px;
+    bottom: 14px;
+  }
+}
+
+@media (max-width: 640px) {
+  .house-page-bar {
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    transform: none;
+    justify-content: center;
+  }
+
+  .house-page-sub {
+    display: none;
+  }
+
+  .house-page-panel {
+    top: 108px;
+    right: 8px;
+    left: 8px;
+    width: auto;
+  }
+
+  .house-bubble {
+    bottom: 66px;
+    max-width: 86%;
+    font-size: 12px;
+    padding: 6px 12px 6px 10px;
+  }
+
+  .house-tools {
+    right: 10px;
+    bottom: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .house-layer,
+  .house-bubble {
+    transition-duration: 120ms !important;
+  }
+
+  .house-bubble-dot,
+  .house-sound-hint {
+    animation: none;
+  }
+}

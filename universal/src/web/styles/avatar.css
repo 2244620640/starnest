@@ -1,0 +1,387 @@
+/* 虚拟形象（皮套）舞台 */
+
+.avatar-page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* 透明模式：给 Electron 透明窗口用（OBS 窗口捕获） */
+.avatar-page--transparent {
+  padding: 0 !important;
+  gap: 0;
+  background: transparent !important;
+  overflow: hidden;
+  height: 100vh;
+  width: 100vw;
+}
+.avatar-page--transparent .avatar-layout {
+  display: block;
+  height: 100%;
+}
+.avatar-page--transparent .avatar-side {
+  display: none;
+}
+.avatar-page--transparent .avatar-stage {
+  width: 100%;
+  height: 100%;
+  border: none;
+  border-radius: 0;
+  background: transparent !important;
+  box-shadow: none;
+}
+.avatar-page--transparent .avatar-stage-hint {
+  display: none;
+}
+
+html:has(.avatar-page--transparent),
+body:has(.avatar-page--transparent),
+#root:has(.avatar-page--transparent) {
+  background: transparent !important;
+}
+
+.avatar-layout {
+  display: grid;
+  grid-template-columns: minmax(320px, 1fr) minmax(300px, 420px);
+  gap: 14px;
+  align-items: start;
+}
+
+.avatar-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 6;
+  max-height: 76vh;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  overflow: hidden;
+  background:
+    radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 60%),
+    linear-gradient(180deg, var(--surface-2), var(--surface));
+}
+
+.avatar-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.avatar-stage-hint {
+  position: absolute;
+  inset: auto 0 16px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: center;
+  text-align: center;
+  padding: 0 16px;
+  pointer-events: none;
+}
+
+.avatar-side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.avatar-models {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.avatar-model {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  cursor: pointer;
+  text-align: left;
+  color: var(--text-2);
+}
+.avatar-model:hover {
+  border-color: var(--line-strong);
+}
+.avatar-model.active {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+  color: var(--text);
+}
+.avatar-model-name {
+  font-size: 12px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.avatar-notes {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  line-height: 1.6;
+}
+
+/* 复用打印面板的红字样式（错误提示） */
+.print-error-like {
+  margin-top: 6px;
+  color: var(--danger, #c2544d);
+  word-break: break-all;
+}
+
+@media (max-width: 900px) {
+  .avatar-layout {
+    grid-template-columns: 1fr;
+  }
+  .avatar-stage {
+    max-height: none;
+  }
+}
+
+/* 情绪徽标（皮套） */
+.avatar-mood {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.avatar-mood--happy { border-color: color-mix(in srgb, #f0b429 55%, var(--line)); color: #f0b429; }
+.avatar-mood--calm { border-color: var(--line-strong); color: var(--text-2); }
+.avatar-mood--anticipating { border-color: color-mix(in srgb, #67c7ff 55%, var(--line)); color: #67c7ff; }
+.avatar-mood--concerned { border-color: color-mix(in srgb, #e08a5a 55%, var(--line)); color: #e08a5a; }
+.avatar-mood--sleepy { border-color: color-mix(in srgb, #a78bfa 55%, var(--line)); color: #a78bfa; }
+.avatar-mood-select { max-width: 160px; }
+.avatar-mood-reason { display: flex; flex-direction: column; gap: 3px; margin-bottom: 6px; }
+/* 模型自检结果 */
+.avatar-inspect {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+}
+.avatar-inspect-warn {
+  color: #e08a5a;
+}
+/* 皮套商城 */
+.avatar-market {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.avatar-market-notice {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, #e08a5a 45%, var(--line));
+  border-radius: var(--r-sm);
+  background: color-mix(in srgb, #e08a5a 7%, var(--surface));
+}
+.avatar-market-meta {
+  opacity: 0.8;
+}
+.avatar-market-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 10px;
+}
+.avatar-source {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  min-width: 0;
+}
+.avatar-source-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.avatar-source-name {
+  font-size: 13px;
+  font-weight: 600;
+}
+.avatar-source-license {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.avatar-source-note {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+.avatar-source-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.avatar-source-tag {
+  font-size: 10.5px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  color: var(--text-3, var(--text-2));
+}
+.avatar-source-steps {
+  margin: 2px 0 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.avatar-market-flow {
+  padding-top: 6px;
+  border-top: 1px dashed var(--line);
+}
+.avatar-market-search {
+  width: 260px;
+}
+.avatar-market-select {
+  max-width: 130px;
+}
+@media (max-width: 720px) {
+  .avatar-market-search { width: 100%; }
+}
+/* 内置示例皮套 */
+.avatar-builtin {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+  padding: 8px 10px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+}
+/* B 站开源皮套索引 */
+.avatar-bili-searches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.avatar-bili-chip {
+  font-size: 11.5px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, #fb7299 45%, var(--line));
+  background: color-mix(in srgb, #fb7299 7%, var(--surface));
+  color: var(--text);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.avatar-bili-chip:hover {
+  border-color: #fb7299;
+}
+.avatar-bili-projects {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 10px;
+}
+/* 2D 皮套面板 */
+.avatar2d {
+  display: grid;
+  grid-template-columns: minmax(280px, 420px) minmax(320px, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+.avatar2d-stage {
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background:
+    radial-gradient(120% 80% at 50% 0%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 60%),
+    linear-gradient(180deg, var(--surface-2), var(--surface));
+  min-height: 320px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+  overflow: hidden;
+}
+.avatar2d-frame {
+  max-width: 100%;
+  max-height: 70vh;
+  border-radius: 10px;
+  display: block;
+}
+.avatar2d-side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.avatar2d-select {
+  max-width: 200px;
+}
+.avatar2d-slider {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.avatar2d-slider input[type='range'] {
+  flex: 1;
+}
+.avatar2d-calib {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+  gap: 6px;
+  margin-top: 8px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+.avatar2d-calib-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  cursor: pointer;
+}
+.avatar2d-calib-item img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: contain;
+  border-radius: 6px;
+}
+.avatar2d-calib-item.active {
+  border-color: var(--accent);
+}
+.avatar2d-hints {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+@media (max-width: 900px) {
+  .avatar2d {
+    grid-template-columns: 1fr;
+  }
+}

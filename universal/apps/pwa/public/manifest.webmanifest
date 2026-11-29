@@ -1,0 +1,32 @@
+{
+  "name": "星巢 StarNest",
+  "short_name": "星巢",
+  "id": "/starnest-mobile",
+  "description": "星巢 StarNest · 私人 AI 工作台（移动端）",
+  "lang": "zh-CN",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0b1020",
+  "theme_color": "#0b1020",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    { "name": "对话", "url": "./index.html#/chat" },
+    { "name": "图像", "url": "./index.html#/image" },
+    { "name": "部署与预算", "url": "./index.html#/deploy" }
+  ]
+}

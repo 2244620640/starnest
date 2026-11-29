@@ -1,0 +1,314 @@
+{
+  "version": 4,
+  "openSourceOnly": true,
+  "updatedAt": "2026-11-29",
+  "notice": "本商城只收录**开源许可**的皮套资源与开源工具（CC0 / CC-BY / CC-BY-SA / MIT / BSD / AGPL 等）。非开源的商业素材站、需单独授权的模型站一律不收录。模型版权归原作者，请在你下载的页面确认署名要求（CC-BY 类必须署名）。星巢只做：帮你看清楚许可 → 跳转官方 → 下载后一键导入、自检、挂载；不代下载、不镜像。",
+  "sources": [
+    {
+      "id": "quaternius",
+      "name": "Quaternius（CC0 角色模型）",
+      "site": "quaternius.com",
+      "url": "https://quaternius.com/",
+      "kind": "glb",
+      "licenseType": "cc0",
+      "license": "CC0 1.0（公共领域，可商用、可修改、无需署名）",
+      "tags": [
+        "CC0",
+        "低多边形",
+        "角色",
+        "免费商用"
+      ],
+      "note": "大量 CC0 低多边形角色与动画，含 Fantasy Characters / Universal Animation Library；下载 GLB 或 FBX，导入星巢即可显示。",
+      "steps": [
+        "打开 quaternius.com",
+        "选 Characters 分类",
+        "下载 GLB/FBX（CC0 包）",
+        "导入星巢 → 自检 → 设为默认"
+      ]
+    },
+    {
+      "id": "kenney",
+      "name": "Kenney（CC0 游戏素材）",
+      "site": "kenney.nl",
+      "url": "https://kenney.nl/assets?q=3d",
+      "kind": "glb",
+      "licenseType": "cc0",
+      "license": "CC0 1.0（公共领域）",
+      "tags": [
+        "CC0",
+        "方块风",
+        "角色",
+        "免费商用"
+      ],
+      "note": "方块风 3D 角色（Mini Characters / Blocky Characters），CC0 可随便用；适合做「陪伴助手」的可爱造型。",
+      "steps": [
+        "打开 kenney.nl 的 3D 素材",
+        "选 Mini Characters 等",
+        "下载 zip → 取 GLB/GLTF",
+        "导入星巢"
+      ]
+    },
+    {
+      "id": "makehuman",
+      "name": "MakeHuman（开源人形建模，产物 CC0）",
+      "site": "makehumancommunity.org",
+      "url": "https://www.makehumancommunity.org/",
+      "kind": "glb",
+      "licenseType": "agpl",
+      "license": "软件 AGPL-3.0；导出模型与素材为 CC0（可商用）",
+      "tags": [
+        "开源软件",
+        "写实人形",
+        "CC0 产物",
+        "可捏脸"
+      ],
+      "note": "完全开源的人形建模软件，捏好导出 OBJ/FBX/GLB；配合 Blender 可加表情与口型再转 VRM。",
+      "steps": [
+        "下载 MakeHuman",
+        "捏人并导出（GLB/FBX）",
+        "用 Blender 调整/加 shape key",
+        "导出 GLB 或 VRM → 导入星巢"
+      ]
+    },
+    {
+      "id": "mb-lab",
+      "name": "MB-Lab（Blender 开源人形插件）",
+      "site": "github.com/animate1978/MB-Lab",
+      "url": "https://github.com/animate1978/MB-Lab",
+      "kind": "glb",
+      "licenseType": "agpl",
+      "license": "插件 AGPL-3.0；内置角色为 CC0",
+      "tags": [
+        "开源插件",
+        "二次元人形",
+        "CC0 角色",
+        "Blender"
+      ],
+      "note": "Blender 里的开源人形生成插件（含二次元风格角色），可直接导出 GLB，再补 shape key 做口型。",
+      "steps": [
+        "在 Blender 装 MB-Lab 插件",
+        "生成角色",
+        "导出 GLB",
+        "导入星巢"
+      ]
+    },
+    {
+      "id": "blenderkit-cc0",
+      "name": "BlenderKit（仅 CC0 筛选）",
+      "site": "blenderkit.com",
+      "url": "https://www.blenderkit.com/asset-gallery?query=&license=cc_zero",
+      "kind": "glb",
+      "licenseType": "cc0",
+      "license": "站内按 CC0 筛选后为公共领域；其它许可请勿下载",
+      "tags": [
+        "CC0",
+        "Blender 插件",
+        "角色/服装"
+      ],
+      "note": "Blender 内的素材库插件，**必须把许可筛选设为 CC0** 再下载；星巢只收录这一档。",
+      "steps": [
+        "Blender 安装 BlenderKit",
+        "许可筛选选 CC0",
+        "下载角色/服装",
+        "导出 GLB → 导入星巢"
+      ]
+    },
+    {
+      "id": "polyhaven",
+      "name": "Poly Haven（CC0 模型/贴图）",
+      "site": "polyhaven.com",
+      "url": "https://polyhaven.com/models",
+      "kind": "glb",
+      "licenseType": "cc0",
+      "license": "CC0 1.0（全部公共领域）",
+      "tags": [
+        "CC0",
+        "场景/道具",
+        "贴图"
+      ],
+      "note": "全站 CC0；角色类少，更多是道具与场景，适合给皮套做舞台/道具搭配。",
+      "steps": [
+        "打开 Models",
+        "下载 GLTF/GLB",
+        "导入星巢（或作为舞台道具）"
+      ]
+    },
+    {
+      "id": "khronos-sample-models",
+      "name": "Khronos glTF 示例模型（CC0/CC-BY）",
+      "site": "github.com/KhronosGroup/glTF-Sample-Assets",
+      "url": "https://github.com/KhronosGroup/glTF-Sample-Assets",
+      "kind": "glb",
+      "licenseType": "cc-by",
+      "license": "多为 CC0 或 CC-BY 4.0（逐个看模型目录里的 LICENSE.md）",
+      "tags": [
+        "开源",
+        "glTF 官方",
+        "测试模型"
+      ],
+      "note": "glTF 官方示例库，含少量角色（如 CesiumMan）；适合验证渲染管线与口型机制。",
+      "steps": [
+        "打开仓库 Models 目录",
+        "选模型看 LICENSE.md",
+        "下载 GLB",
+        "导入星巢自检"
+      ]
+    },
+    {
+      "id": "three-js-examples",
+      "name": "three.js 示例模型（MIT 代码 + 各模型许可）",
+      "site": "github.com/mrdoob/three.js",
+      "url": "https://github.com/mrdoob/three.js/tree/dev/examples/models",
+      "kind": "glb",
+      "licenseType": "mit",
+      "license": "代码 MIT；模型文件逐个看同目录说明（多为 CC 许可）",
+      "tags": [
+        "开源",
+        "three.js",
+        "带骨骼动画"
+      ],
+      "note": "StarNest 前端用的就是 three.js；示例模型（如 Soldier.glb）可用来验证骨骼/动画加载。",
+      "steps": [
+        "打开 examples/models",
+        "下载 GLB 与对应许可说明",
+        "导入星巢"
+      ]
+    },
+    {
+      "id": "inochi2d",
+      "name": "Inochi2D（开源 2D 皮套）",
+      "site": "inochi2d.com",
+      "url": "https://inochi2d.com/",
+      "kind": "live2d",
+      "licenseType": "bsd",
+      "license": "BSD-2-Clause（开源；官方示例模型见项目仓库许可）",
+      "tags": [
+        "开源",
+        "2D",
+        "Live2D 替代",
+        "可商用"
+      ],
+      "note": "开源 2D 虚拟形象标准与工具（Inochi Creator / Inochi Session），是 Live2D 的开源替代；星巢当前只支持 VRM/GLB 渲染，2D 待接入（先收录）。",
+      "steps": [
+        "下载 Inochi Creator",
+        "制作或打开示例模型",
+        "导出",
+        "等星巢 2D 渲染接入后使用"
+      ]
+    },
+    {
+      "id": "vrm-tools",
+      "name": "VRM 开源工具链（Blender 插件 / three-vrm）",
+      "site": "vrm.dev",
+      "url": "https://vrm.dev/en/",
+      "kind": "vrm",
+      "licenseType": "mit",
+      "license": "VRM 规格开放；Blender VRM 插件 MIT；three-vrm MIT",
+      "tags": [
+        "开源",
+        "工具",
+        "自己做 VRM",
+        "规格"
+      ],
+      "note": "把任意开源角色转成 VRM（加口型/眨眼/表情）的标准工具链：Blender + VRM Add-on；前端 three-vrm 负责加载。",
+      "steps": [
+        "Blender 安装 VRM Add-on（MIT）",
+        "给角色加 aa/blink 等 shape key",
+        "导出 .vrm",
+        "导入星巢自检"
+      ]
+    }
+  ],
+  "bilibili": {
+    "notice": "B 站是「发现渠道」，不是开源仓库：UP 主分享的皮套模型授权各不相同（有的仅个人使用、有的禁商用、有的要署名）。本索引只收录**明确开源的项目/工具**，并提供 B 站搜索入口；视频里分享的模型请自行在简介/评论区核对授权。星巢不抓取 B 站内容、不代下载、不镜像任何模型文件。",
+    "searches": [
+      {
+        "id": "oss-avatar",
+        "label": "开源皮套",
+        "keyword": "开源皮套"
+      },
+      {
+        "id": "free-vrm",
+        "label": "免费 VRM 模型",
+        "keyword": "免费 VRM 模型"
+      },
+      {
+        "id": "oss-vtuber",
+        "label": "开源虚拟主播",
+        "keyword": "开源虚拟主播"
+      },
+      {
+        "id": "vrm-tutorial",
+        "label": "VRM 制作教程",
+        "keyword": "VRM 制作教程"
+      },
+      {
+        "id": "blender-vrm",
+        "label": "Blender 转 VRM",
+        "keyword": "Blender VRM 教程"
+      },
+      {
+        "id": "inochi2d",
+        "label": "Inochi2D 开源皮套",
+        "keyword": "Inochi2D"
+      },
+      {
+        "id": "open-llm-vtuber",
+        "label": "Open-LLM-VTuber",
+        "keyword": "Open-LLM-VTuber"
+      },
+      {
+        "id": "bongo-cat",
+        "label": "BongoCat 开源桌宠",
+        "keyword": "BongoCat 开源"
+      }
+    ],
+    "projects": [
+      {
+        "id": "open-llm-vtuber",
+        "name": "Open-LLM-VTuber",
+        "bilibiliKeyword": "Open-LLM-VTuber",
+        "github": "https://github.com/Open-LLM-VTuber/Open-LLM-VTuber",
+        "licenseType": "mit",
+        "license": "MIT（开源软件；配套皮套模型授权看各自仓库/视频说明）",
+        "note": "开源可离线的 AI VTuber 项目（语音对话 + Live2D 前端），B 站有大量部署教程；皮套可换。"
+      },
+      {
+        "id": "ai-vtuber",
+        "name": "AI-Vtuber（Ikaros-521）",
+        "bilibiliKeyword": "AI Vtuber 开源 部署",
+        "github": "https://github.com/Ikaros-521/AI-Vtuber",
+        "licenseType": "mit",
+        "license": "MIT",
+        "note": "B 站常见的开源 AI 虚拟主播整合方案，含语音/弹幕互动；模型文件需自行按授权准备。"
+      },
+      {
+        "id": "bongo-cat",
+        "name": "BongoCat（开源桌宠形象）",
+        "bilibiliKeyword": "BongoCat 开源桌宠",
+        "github": "https://github.com/ayangweb/BongoCat",
+        "licenseType": "mit",
+        "license": "MIT",
+        "note": "开源桌宠，形象为开源项目自带资源（非皮套，但可作陪伴形象参考）；B 站有大量演示。"
+      },
+      {
+        "id": "inochi2d-project",
+        "name": "Inochi2D（开源 2D 皮套生态）",
+        "bilibiliKeyword": "Inochi2D 皮套",
+        "github": "https://github.com/Inochi2D/inochi-creator",
+        "licenseType": "bsd",
+        "license": "BSD-2-Clause",
+        "note": "开源 2D 虚拟形象标准与工具，B 站有中文教程；星巢渲染待接入。"
+      },
+      {
+        "id": "vrm-blender-tutorial",
+        "name": "Blender → VRM 教程（B 站）",
+        "bilibiliKeyword": "Blender VRM 教程 开源",
+        "github": null,
+        "licenseType": "mit",
+        "license": "教程内容版权归 UP 主；VRM Blender 插件为 MIT",
+        "note": "把开源角色（Quaternius/Kenney/MakeHuman）转成带口型/表情的 VRM 的标准做法，B 站教程很多。"
+      }
+    ]
+  }
+}

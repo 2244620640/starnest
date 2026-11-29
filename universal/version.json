@@ -1,0 +1,74 @@
+{
+  "id": "universal",
+  "label": "全平台整合版",
+  "description": "同时带台式 A 卡与笔记本 N 卡两套档案，按显卡自动选（STARNEST_PROFILE 可强制）",
+  "selection": {
+    "default": "auto",
+    "autoRule": "NVIDIA → nvidia-laptop 档案；其它（AMD/Intel/未知）→ amd-desktop 档案",
+    "overrideEnv": "STARNEST_PROFILE=amd-desktop|nvidia-laptop"
+  },
+  "profiles": {
+    "amd-desktop": {
+      "id": "amd-desktop",
+      "label": "台式 A 卡端",
+      "platform": "desktop",
+      "gpu": "amd",
+      "description": "台式机 + AMD 显卡（本机 R9700 / ROCm）。预算大、可双引擎常驻、桌宠与壁纸默认开。",
+      "budget": {
+        "vramGb": 24,
+        "ramGb": 24,
+        "concurrentEngines": 2
+      },
+      "engines": {
+        "comfyPort": 8192,
+        "preferGpu": true,
+        "comfyBackend": "rocm"
+      },
+      "ui": {
+        "petDefault": true,
+        "wallpaperDefault": true,
+        "defaultTtsEngine": "indextts"
+      },
+      "runtime": {
+        "python": "torch rocm（TTS）/ onnxruntime-directml（2D 皮套）",
+        "notes": "AMD 不装 CUDA；2D 皮套走 DirectML，TTS 走 ROCm torch（setup-tts.ps1 自动识别）"
+      },
+      "notes": [
+        "本目录只服务「台式机 + A 卡」：改这里不影响 versions/nvidia-laptop 与 versions/universal。",
+        "ComfyUI 用 ROCm 版（端口 8192）；TTS 的 torch 用 ROCm wheel；2D 皮套用 onnxruntime-directml。",
+        "台式机允许 2 个重引擎常驻，但视频生成仍建议单独跑。"
+      ]
+    },
+    "nvidia-laptop": {
+      "id": "nvidia-laptop",
+      "label": "笔记本 N 卡端",
+      "platform": "laptop",
+      "gpu": "nvidia",
+      "description": "笔记本 + NVIDIA 显卡（目标机 RTX 5080 / Blackwell / 16GB）。单引擎、省电、壁纸默认关。",
+      "budget": {
+        "vramGb": 12,
+        "ramGb": 16,
+        "concurrentEngines": 1
+      },
+      "engines": {
+        "comfyPort": 8188,
+        "preferGpu": true,
+        "comfyBackend": "cuda"
+      },
+      "ui": {
+        "petDefault": true,
+        "wallpaperDefault": false,
+        "defaultTtsEngine": "kokoro"
+      },
+      "runtime": {
+        "python": "torch cu128（TTS）/ onnxruntime-gpu + TensorRT 10.x（2D 皮套）",
+        "notes": "Blackwell(sm_120) 必须 cu128；TensorRT 10.x 支持 5080；不要装 onnxruntime-directml"
+      },
+      "notes": [
+        "本目录只服务「笔记本 + N 卡」：改这里不影响 versions/amd-desktop 与 versions/universal。",
+        "同一时间只跑 1 个重引擎；小屋壁纸默认关（省电）；默认 TTS 用轻量 Kokoro。",
+        "细节（cu128/TensorRT/散热/电池）见本目录 README.md。"
+      ]
+    }
+  }
+}

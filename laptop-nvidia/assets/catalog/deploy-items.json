@@ -1,0 +1,346 @@
+{
+  "version": 1,
+  "updatedAt": "2026-11-28T16:26:34.275Z",
+  "note": "星巢可部署清单（可直接编辑，保存后刷新页面即生效）。schema 见 docs/modules/deploy.md §13",
+  "items": [
+    {
+      "id": "ckpt-animagine",
+      "name": "Animagine XL 3.1（SDXL 动漫底模）",
+      "kind": "checkpoint",
+      "description": "二次元出图的主力底模，星巢所有动漫模板的默认 checkpoint。",
+      "vramGb": 8,
+      "ramGb": 6,
+      "sizeMb": 6617,
+      "license": "CreativeML Open RAIL++-M",
+      "priority": 10,
+      "files": [
+        {
+          "url": "https://hf-mirror.com/cagliostrolab/animagine-xl-3.1/resolve/main/animagine-xl-3.1.safetensors",
+          "target": "checkpoints/animagine-xl-3.1.safetensors",
+          "sizeMb": 6617
+        }
+      ],
+      "homepage": "https://huggingface.co/cagliostrolab/animagine-xl-3.1"
+    },
+    {
+      "id": "upscale-4x-ultrasharp",
+      "name": "4x-UltraSharp（超分放大）",
+      "kind": "upscale",
+      "description": "4 倍超分模型，配合「超分放大」模板把小图放大到 2 倍输出。",
+      "vramGb": 2,
+      "ramGb": 2,
+      "sizeMb": 64,
+      "license": "CC BY-NC-SA 4.0（禁止商用）",
+      "priority": 20,
+      "files": [
+        {
+          "url": "https://hf-mirror.com/Kim2091/UltraSharp/resolve/main/4x-UltraSharp.safetensors",
+          "target": "upscale_models/4x-UltraSharp.safetensors",
+          "sizeMb": 64
+        }
+      ],
+      "homepage": "https://huggingface.co/Kim2091/UltraSharp"
+    },
+    {
+      "id": "controlnet-union-sdxl",
+      "name": "ControlNet Union SDXL（姿态/线稿控制）",
+      "kind": "controlnet",
+      "description": "一张控制图约束构图：姿态骨架、深度、线稿上色、局部重绘/扩图。",
+      "vramGb": 4,
+      "ramGb": 4,
+      "sizeMb": 2396,
+      "license": "Apache-2.0",
+      "priority": 40,
+      "files": [
+        {
+          "url": "https://hf-mirror.com/xinsir/controlnet-union-sdxl-1.0/resolve/main/diffusion_pytorch_model.safetensors",
+          "target": "controlnet/controlnet-union-sdxl-1.0.safetensors",
+          "sizeMb": 2396
+        }
+      ],
+      "homepage": "https://huggingface.co/xinsir/controlnet-union-sdxl-1.0"
+    },
+    {
+      "id": "lora-charturn",
+      "name": "charturn 多视图 LoRA（三视图/四视图）",
+      "kind": "lora",
+      "description": "触发 \"charturn\"，一次排出正面/侧面/背面，做角色设定稿最省事。",
+      "vramGb": 1,
+      "ramGb": 1,
+      "sizeMb": 435,
+      "license": "以模型卡为准",
+      "priority": 50,
+      "files": [
+        {
+          "url": "https://hf-mirror.com/Muapi/il-xl-charturn-merged-multi-view-turnaround-model-sheet-character-design/resolve/main/il-xl-charturn-multiview.safetensors",
+          "target": "loras/il-xl-charturn-multiview.safetensors",
+          "sizeMb": 435
+        }
+      ],
+      "homepage": "https://huggingface.co/Muapi/il-xl-charturn-merged-multi-view-turnaround-model-sheet-character-design"
+    },
+    {
+      "id": "lora-gfl2",
+      "name": "GirlsFrontline2 SDXL LoRA（角色一致性）",
+      "kind": "lora",
+      "description": "触发词 QBZ95；权重 0.6–0.7 最稳，用于少女前线角色一致性。",
+      "vramGb": 1,
+      "ramGb": 1,
+      "sizeMb": 218,
+      "license": "Apache-2.0",
+      "priority": 55,
+      "files": [
+        {
+          "url": "https://hf-mirror.com/TfiyuenLau/GirlsFrontline2_SDXL_LoRA/resolve/main/GirlsFrontline2_SDXL_LoRA.safetensors",
+          "target": "loras/GirlsFrontline2_SDXL_LoRA.safetensors",
+          "sizeMb": 218
+        }
+      ],
+      "homepage": "https://huggingface.co/TfiyuenLau/GirlsFrontline2_SDXL_LoRA"
+    },
+    {
+      "id": "wan22-5b",
+      "name": "Wan2.2 TI2V-5B（本地文生/图生视频）",
+      "kind": "video",
+      "description": "本地视频生成三件套（扩散 + 文本编码 + VAE）；832×480/49 帧约 2 分半出一条 mp4。",
+      "vramGb": 16,
+      "ramGb": 20,
+      "sizeMb": 17304,
+      "license": "Apache-2.0",
+      "priority": 80,
+      "files": [
+        {
+          "url": "https://hf-mirror.com/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/diffusion_models/wan2.2_ti2v_5B_fp16.safetensors",
+          "target": "diffusion_models/wan2.2_ti2v_5B_fp16.safetensors",
+          "sizeMb": 9536
+        },
+        {
+          "url": "https://hf-mirror.com/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+          "target": "text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+          "sizeMb": 6424
+        },
+        {
+          "url": "https://hf-mirror.com/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/vae/wan2.2_vae.safetensors",
+          "target": "vae/wan2.2_vae.safetensors",
+          "sizeMb": 1344
+        }
+      ],
+      "homepage": "https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged"
+    },
+    {
+      "id": "tts-indextts2",
+      "name": "IndexTTS-2（B站 · 零样本克隆 · 情感控制）",
+      "kind": "tts",
+      "description": "B站 Index 团队开源：给一段 5–15 秒真人样本就能用那个音色说话，可指定情绪、可精确控时长。NVIDIA（CUDA）与 AMD（ROCm）都支持，显存约 6GB，RTF≈1.0；16GB 笔记本上建议与 ComfyUI 二选一。辅助权重（w2v-bert / BigVGAN / CAMPPlus）首次加载时自动下载。",
+      "vramGb": 6,
+      "ramGb": 10,
+      "sizeMb": 5850,
+      "license": "bilibili Model Use License（个人可用；商用需按条款确认）",
+      "priority": 28,
+      "files": [
+        {
+          "url": "https://hf-mirror.com/IndexTeam/IndexTTS-2/resolve/main/gpt.pth",
+          "target": "checkpoints_2/gpt.pth",
+          "sizeMb": 3323
+        },
+        {
+          "url": "https://hf-mirror.com/IndexTeam/IndexTTS-2/resolve/main/s2mel.pth",
+          "target": "checkpoints_2/s2mel.pth",
+          "sizeMb": 1147
+        },
+        {
+          "url": "https://hf-mirror.com/IndexTeam/IndexTTS-2/resolve/main/qwen0.6bemo4-merge/model.safetensors",
+          "target": "checkpoints_2/qwen0.6bemo4-merge/model.safetensors",
+          "sizeMb": 1137
+        },
+        {
+          "url": "https://hf-mirror.com/IndexTeam/IndexTTS-2/resolve/main/config.yaml",
+          "target": "checkpoints_2/config.yaml",
+          "sizeMb": 1
+        },
+        {
+          "url": "https://hf-mirror.com/IndexTeam/IndexTTS-2/resolve/main/bpe.model",
+          "target": "checkpoints_2/bpe.model",
+          "sizeMb": 1
+        },
+        {
+          "url": "https://hf-mirror.com/IndexTeam/IndexTTS-2/resolve/main/wav2vec2bert_stats.pt",
+          "target": "checkpoints_2/wav2vec2bert_stats.pt",
+          "sizeMb": 1
+        },
+        {
+          "url": "https://hf-mirror.com/IndexTeam/IndexTTS-2/resolve/main/feat1.pt",
+          "target": "checkpoints_2/feat1.pt",
+          "sizeMb": 0.06
+        },
+        {
+          "url": "https://hf-mirror.com/IndexTeam/IndexTTS-2/resolve/main/feat2.pt",
+          "target": "checkpoints_2/feat2.pt",
+          "sizeMb": 0.37
+        },
+        {
+          "url": "https://hf-mirror.com/IndexTeam/IndexTTS-2/resolve/main/qwen0.6bemo4-merge/config.json",
+          "target": "checkpoints_2/qwen0.6bemo4-merge/config.json",
+          "sizeMb": 0.01
+        },
+        {
+          "url": "https://hf-mirror.com/IndexTeam/IndexTTS-2/resolve/main/qwen0.6bemo4-merge/generation_config.json",
+          "target": "checkpoints_2/qwen0.6bemo4-merge/generation_config.json",
+          "sizeMb": 0.01
+        },
+        {
+          "url": "https://hf-mirror.com/IndexTeam/IndexTTS-2/resolve/main/qwen0.6bemo4-merge/tokenizer.json",
+          "target": "checkpoints_2/qwen0.6bemo4-merge/tokenizer.json",
+          "sizeMb": 10.89
+        },
+        {
+          "url": "https://hf-mirror.com/IndexTeam/IndexTTS-2/resolve/main/qwen0.6bemo4-merge/tokenizer_config.json",
+          "target": "checkpoints_2/qwen0.6bemo4-merge/tokenizer_config.json",
+          "sizeMb": 0.01
+        },
+        {
+          "url": "https://hf-mirror.com/IndexTeam/IndexTTS-2/resolve/main/qwen0.6bemo4-merge/vocab.json",
+          "target": "checkpoints_2/qwen0.6bemo4-merge/vocab.json",
+          "sizeMb": 2.65
+        },
+        {
+          "url": "https://hf-mirror.com/IndexTeam/IndexTTS-2/resolve/main/qwen0.6bemo4-merge/merges.txt",
+          "target": "checkpoints_2/qwen0.6bemo4-merge/merges.txt",
+          "sizeMb": 1.6
+        },
+        {
+          "url": "https://hf-mirror.com/IndexTeam/IndexTTS-2/resolve/main/qwen0.6bemo4-merge/special_tokens_map.json",
+          "target": "checkpoints_2/qwen0.6bemo4-merge/special_tokens_map.json",
+          "sizeMb": 0.01
+        },
+        {
+          "url": "https://hf-mirror.com/IndexTeam/IndexTTS-2/resolve/main/qwen0.6bemo4-merge/added_tokens.json",
+          "target": "checkpoints_2/qwen0.6bemo4-merge/added_tokens.json",
+          "sizeMb": 0.01
+        }
+      ],
+      "homepage": "https://github.com/index-tts/index-tts",
+      "root": "engine"
+    },
+    {
+      "id": "tts-kokoro",
+      "name": "Kokoro TTS v1.0（本地语音合成）",
+      "kind": "tts",
+      "description": "82M 小模型的离线 TTS（ONNX），星巢用它把回复读出来；约 1GB 显存/内存。",
+      "vramGb": 1,
+      "ramGb": 2,
+      "sizeMb": 356,
+      "license": "Apache-2.0（模型）/ MIT（kokoro-onnx）",
+      "priority": 30,
+      "files": [
+        {
+          "url": "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.onnx",
+          "target": "tts/kokoro-v1.0.onnx",
+          "sizeMb": 310
+        },
+        {
+          "url": "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin",
+          "target": "tts/voices-v1.0.bin",
+          "sizeMb": 27
+        }
+      ],
+      "homepage": "https://github.com/thewh1teagle/kokoro-onnx"
+    },
+    {
+      "id": "asr-whisper-base",
+      "name": "Whisper.cpp base（本地语音识别）",
+      "kind": "asr",
+      "description": "ggml-base 模型（约 142MB），配 whisper-cli 做离线语音输入；中文够用。",
+      "vramGb": 0,
+      "ramGb": 2,
+      "sizeMb": 142,
+      "license": "MIT（whisper.cpp）/ MIT（OpenAI Whisper 权重）",
+      "priority": 25,
+      "files": [
+        {
+          "url": "https://hf-mirror.com/ggerganov/whisper.cpp/resolve/main/ggml-base.bin",
+          "target": "asr/ggml-base.bin",
+          "sizeMb": 142
+        }
+      ],
+      "homepage": "https://github.com/ggerganov/whisper.cpp"
+    },
+    {
+      "id": "asr-wd14-tagger",
+      "name": "WD14 Tagger（图像反推提示词）",
+      "kind": "asr",
+      "description": "给 ComfyUI 的 WD14 节点用；图片 → Danbooru 标签 → 整理成提示词。",
+      "vramGb": 1,
+      "ramGb": 1,
+      "sizeMb": 311,
+      "license": "以仓库 LICENSE 为准",
+      "priority": 26,
+      "files": [
+        {
+          "url": "https://hf-mirror.com/SmilingWolf/wd-v1-4-moat-tagger-v2/resolve/main/model.onnx",
+          "target": "custom_nodes/ComfyUI-WD14-Tagger/models/wd-v1-4-moat-tagger-v2.onnx",
+          "sizeMb": 311
+        }
+      ],
+      "homepage": "https://github.com/pythongosssss/ComfyUI-WD14-Tagger"
+    },
+    {
+      "id": "wf-sdxl-core",
+      "name": "SDXL 基础工作流包（内置：文生图/图生图/动漫/超分/扩图）",
+      "kind": "workflow",
+      "description": "sdxl-t2i、sdxl-img2img、sdxl-anime、sdxl-upscale、sdxl-outpaint 等内置模板，随程序自带。",
+      "vramGb": 0,
+      "ramGb": 0,
+      "sizeMb": 0,
+      "license": "随星巢",
+      "priority": 5,
+      "files": [],
+      "builtin": true
+    },
+    {
+      "id": "wf-char-suite",
+      "name": "角色一致性工作流包（内置：复刻/换场景/三视图/表情差分）",
+      "kind": "workflow",
+      "description": "sdxl-char-repro、sdxl-char-scene、sdxl-char-sheet、sdxl-char-expression、charturn 四视图。",
+      "vramGb": 0,
+      "ramGb": 0,
+      "sizeMb": 0,
+      "license": "随星巢",
+      "priority": 6,
+      "files": [],
+      "builtin": true
+    },
+    {
+      "id": "wf-controlnet",
+      "name": "ControlNet 工作流包（内置：姿态/线稿上色）",
+      "kind": "workflow",
+      "description": "sdxl-controlnet-union、sdxl-controlnet-lineart；需先装 ControlNet Union 模型。",
+      "vramGb": 0,
+      "ramGb": 0,
+      "sizeMb": 0,
+      "license": "随星巢",
+      "priority": 45,
+      "files": [],
+      "requires": [
+        "controlnet-union-sdxl"
+      ],
+      "builtin": true
+    },
+    {
+      "id": "wf-video",
+      "name": "视频工作流包（内置：Wan2.2 文生/图生视频）",
+      "kind": "workflow",
+      "description": "wan22-5b-t2v、wan22-5b-i2v；需先装 Wan2.2 5B 三件套。",
+      "vramGb": 0,
+      "ramGb": 0,
+      "sizeMb": 0,
+      "license": "随星巢",
+      "priority": 81,
+      "files": [],
+      "requires": [
+        "wan22-5b"
+      ],
+      "builtin": true
+    }
+  ]
+}

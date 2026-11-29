@@ -1,0 +1,21 @@
+# dsh-independent-input（独立输入：不碰真实鼠标/焦点的 UIA + 窗口消息输入层）
+- 地址：https://github.com/dongcaodeliyu/dsh-independent-input
+- 用途：给「智能陪伴」提供"代操作"能力——向指定窗口 `hwnd` 发 UIA / 窗口消息做点击、输入、按键、
+  滚动、拖拽，**不移动真实光标、不抢键盘焦点**；AI 光标是独立覆盖层（陪伴/整洁两种模式）。
+  星巢只复用其 **sidecar.ps1 输入层**，并接进自己的 `#/companion` 页面；同时作为 DSH 插件
+  在 DSH 侧提供 `independent_input` 工具。
+- 许可：代码 **MIT**；`assets/cursors/`、`assets/previews/` 的光标美术为**第三方免费素材，不随 MIT 再授权**
+  （版权归原作者，详见仓库 NOTICE）
+- 接入位置：
+  - 星巢侧：`src/server/routes/companion-input.ts`、`src/server/services/independentInput.ts`、
+    `src/web/pages/Companion.tsx`、`src/web/styles/companion.css`、
+    `assets/independent-input/sidecar.ps1`（含 LICENSE / NOTICE）
+  - DSH 插件侧：`C:\DSH_prj\dsh-independent-input`（`link:` 进 `~/.dsh/profiles/desktop`，
+    bundles 已加 `dsh-independent-input`）
+  - 文档：`docs/modules/independent-input.md`
+- 备注：
+  - 星巢里**恒定禁用 `physical` 模式**（真实鼠标会动光标、真实键盘会抢焦点）；总开关默认关闭。
+  - 暂停热键 **Ctrl+Alt+Q**。
+  - sidecar 首次启动要 `Add-Type` 编译 C#（约 2–5s），之后常驻复用；截图落 `data/independent-input/shots/`。
+  - Windows 专用；非 Windows 环境 `available:false` 并显示降级提示。
+  - 个别自绘窗口（游戏、部分 Chromium 输入框）会忽略 `PostMessage`，需要截图确认结果。

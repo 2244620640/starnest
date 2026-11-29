@@ -1,0 +1,952 @@
+/* ==========================================================================
+   Studio3D · 3D 建模渲染工作室（owner: studio3d 模块）
+   设计语言：设计系统 v2「Studio」——纸白卡片、1px 细线、墨黑主按钮、
+   单一赭色强调。本文件只使用 app.css 暴露的语义变量（var(--token)），
+   不使用渐变 / 发光 / 毛玻璃 / 霓虹色；终端日志沿用全局 .terminal-out。
+   ========================================================================== */
+
+.s3d-page {
+  gap: 12px;
+}
+
+/* ------------------------------------------------------------------ 顶部状态细条 */
+
+.s3d-statusbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-height: 42px;
+  padding: 5px 8px 5px 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+}
+
+.s3d-sep {
+  width: 1px;
+  height: 13px;
+  flex: none;
+  background: var(--line);
+}
+
+.s3d-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+.s3d-meta svg {
+  flex: none;
+  color: var(--text-3);
+}
+
+.s3d-path {
+  max-width: 280px;
+  min-width: 0;
+  flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-3);
+}
+
+.s3d-status-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+/* ------------------------------------------------------------------ 未安装 Blender 引导 */
+
+/* 整体高度收紧：QA-3DH-01 要求引导卡 ≤200px，checklist 默认收起 */
+.s3d-guide {
+  padding: 10px 14px;
+}
+
+.s3d-guide .card-title {
+  margin-bottom: 6px;
+}
+
+.s3d-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.s3d-step {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 8px;
+  padding-right: 18px;
+}
+
+.s3d-step + .s3d-step {
+  padding-left: 18px;
+  border-left: 1px solid var(--line);
+}
+
+.s3d-step-num {
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1.9;
+  color: var(--text-3);
+}
+
+.s3d-step-title {
+  margin-bottom: 2px;
+  font-size: 12.8px;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.s3d-step-text {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: var(--text-2);
+}
+
+.s3d-step-text code {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  padding: 1px 5px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--surface-2);
+  color: var(--text-2);
+  word-break: break-all;
+}
+
+.s3d-guide-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+
+/* 安装后验证清单：默认收起，只占一行标题；QA-3DH-01 */
+.s3d-checklist {
+  display: grid;
+  gap: 6px;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+
+.s3d-checklist-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--font);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-2);
+  cursor: pointer;
+  text-align: left;
+}
+
+.s3d-checklist-toggle svg {
+  flex: none;
+  color: var(--text-3);
+}
+
+.s3d-checklist-toggle:hover {
+  color: var(--text);
+}
+
+.s3d-checklist ol {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding-left: 18px;
+  font-size: 11.8px;
+  line-height: 1.7;
+  color: var(--text-2);
+}
+
+.s3d-checklist code {
+  font-family: var(--mono);
+  font-size: 11px;
+  padding: 1px 5px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--surface-2);
+  color: var(--text-2);
+  word-break: break-all;
+}
+
+.s3d-checklist strong {
+  font-weight: 500;
+  color: var(--text);
+}
+
+/* 风格预设 + 当前模板提示 */
+.s3d-style-block {
+  display: grid;
+  gap: 8px;
+}
+
+.s3d-template-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.s3d-page a.btn,
+.s3d-page a.btn:hover {
+  color: var(--text);
+  text-decoration: none;
+}
+
+/* ------------------------------------------------------------------ 构思 / 脚本与渲染双栏 */
+
+.s3d-main {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.s3d-form {
+  display: grid;
+  gap: 13px;
+}
+
+.s3d-prompt {
+  min-height: 134px;
+}
+
+.s3d-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.s3d-actions.between {
+  justify-content: space-between;
+}
+
+.s3d-tools {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.s3d-field-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: -4px;
+}
+
+.s3d-field-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-2);
+}
+
+.s3d-editor {
+  height: 336px;
+  min-height: 220px;
+  max-height: 48vh;
+  background: var(--surface-2);
+  border-color: var(--line);
+  resize: vertical;
+}
+
+.s3d-params {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  align-items: start;
+}
+
+.s3d-params .segmented {
+  display: flex;
+  width: 100%;
+}
+
+.s3d-params .segmented button {
+  flex: 1;
+  text-align: center;
+}
+
+/* ------------------------------------------------------------------ 渲染结果 */
+
+.s3d-result-body {
+  display: grid;
+  gap: 12px;
+}
+
+.s3d-stage {
+  min-height: 300px;
+  padding: 16px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+}
+
+.s3d-stage .stage-empty {
+  gap: 6px;
+}
+
+.s3d-stage .stage-empty strong {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-2);
+}
+
+.s3d-stage img {
+  max-height: min(52vh, 460px);
+}
+
+.s3d-image-link {
+  display: block;
+  line-height: 0;
+}
+
+.s3d-result-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.s3d-result-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.s3d-param-note {
+  padding-left: 2px;
+  line-height: 1.65;
+}
+
+.s3d-inline-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.65;
+  color: var(--text-2);
+}
+
+.s3d-inline-note svg {
+  flex: none;
+  margin-top: 3px;
+  color: var(--text-3);
+}
+
+.s3d-inline-note .chip {
+  flex: none;
+}
+
+.s3d-error {
+  display: grid;
+  gap: 7px;
+  padding: 12px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+}
+
+.s3d-error-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.8px;
+}
+
+.s3d-error-head strong {
+  font-weight: 500;
+}
+
+.s3d-error-head > svg {
+  flex: none;
+  color: var(--err);
+}
+
+.s3d-error-message {
+  font-size: 12px;
+  line-height: 1.65;
+  color: var(--text-2);
+  word-break: break-word;
+}
+
+.s3d-suggestions {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  padding-left: 16px;
+  font-size: 11.8px;
+  line-height: 1.7;
+  color: var(--text-2);
+}
+
+.s3d-suggestions li strong {
+  display: block;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.s3d-suggestions li span {
+  display: block;
+}
+
+.s3d-diagnosis {
+  display: grid;
+  gap: 5px;
+}
+
+.s3d-diagnosis-title {
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+
+.s3d-log-body {
+  margin: 0;
+  max-height: 300px;
+}
+
+/* ------------------------------------------------------------------ 历史渲染 */
+
+.s3d-history {
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  overflow: hidden;
+}
+
+.s3d-history .job-row {
+  padding: 9px 12px;
+  border: none;
+  border-radius: 0;
+  cursor: pointer;
+  transition: background 0.14s ease;
+}
+
+.s3d-history .job-row + .job-row {
+  border-top: 1px solid var(--line);
+}
+
+.s3d-history .job-row:hover {
+  background: var(--surface-2);
+}
+
+.s3d-job:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+.s3d-job-main {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.s3d-job-prompt {
+  overflow: hidden;
+  font-size: 12.8px;
+  color: var(--text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.s3d-job-empty {
+  display: grid;
+  place-items: center;
+  color: var(--text-3);
+}
+
+.s3d-job-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  min-width: 0;
+}
+
+.s3d-job-actions .btn {
+  white-space: nowrap;
+}
+
+/* 历史批量选择 */
+.s3d-history-check {
+  width: 14px;
+  height: 14px;
+  accent-color: var(--accent);
+  cursor: pointer;
+  justify-self: center;
+}
+
+.s3d-job-select {
+  grid-template-columns: 14px 40px minmax(0, 1fr) auto;
+}
+
+/* ------------------------------------------------------------------ 状态检测失败 / 缓存提示 */
+
+.s3d-cache-hint {
+  white-space: nowrap;
+}
+
+.s3d-status-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 6px 12px;
+  color: var(--text-2);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--err);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+}
+
+.s3d-status-error svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--err);
+}
+
+/* ------------------------------------------------------------------ 模型预览（GLB / GLTF / OBJ） */
+
+.s3d-model-picker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.s3d-model-picker .select {
+  flex: 1;
+  min-width: 220px;
+  max-width: 520px;
+}
+
+.s3d-upload-btn {
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.s3d-upload-btn input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 0;
+}
+
+.s3d-model-stage {
+  position: relative;
+  height: min(52vh, 420px);
+  min-height: 280px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+}
+
+.s3d-model-canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.s3d-model-canvas canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.s3d-model-overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 8px;
+  padding: 16px;
+  text-align: center;
+  background: color-mix(in srgb, var(--surface) 84%, transparent);
+}
+
+.s3d-model-error {
+  color: var(--text-2);
+}
+
+.s3d-model-error strong {
+  font-weight: 500;
+  color: var(--text);
+}
+
+.s3d-model-badge {
+  position: absolute;
+  right: 10px;
+  bottom: 8px;
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 85%, transparent);
+}
+
+/* ------------------------------------------------------------------ 批次历史（批量弹层） */
+
+.s3d-batch-history {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.s3d-batch-history-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.s3d-batch-history-list {
+  display: grid;
+  gap: 5px;
+  max-height: 30vh;
+  overflow: auto;
+}
+
+.s3d-batch-history-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 9px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+}
+
+.s3d-batch-history-row.active {
+  border-color: var(--line-strong);
+  background: var(--surface-2);
+}
+
+.s3d-batch-history-main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.s3d-batch-history-actions {
+  display: flex;
+  gap: 4px;
+}
+
+/* ------------------------------------------------------------------ 批量渲染队列 */
+.s3d-batch-summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--line);
+}
+
+.s3d-batch-list {
+  display: grid;
+  gap: 6px;
+  max-height: 46vh;
+  overflow: auto;
+  padding-right: 2px;
+}
+
+.s3d-batch-row {
+  display: grid;
+  grid-template-columns: 14px 40px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+}
+
+.s3d-batch-main {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.s3d-batch-index {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text-3);
+  text-align: center;
+}
+
+.s3d-batch-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.s3d-batch-input {
+  min-height: 150px;
+}
+
+/* ------------------------------------------------------------------ 脚本库弹层 */
+
+.s3d-library {
+  display: grid;
+  gap: 6px;
+  max-height: 52vh;
+  overflow: auto;
+}
+
+.s3d-library-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  transition: border-color 0.14s ease;
+}
+
+.s3d-library-row:hover {
+  border-color: var(--line-strong);
+}
+
+.s3d-library-main {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+.s3d-library-name {
+  overflow: hidden;
+  font-size: 12.4px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------------ 响应式 */
+
+@media (max-width: 1240px) {
+  .s3d-main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* QA-3DH-22：窄屏保持 3 步并排（正文截断 2 行），避免竖排把引导卡撑到 300px+ */
+  .s3d-steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0;
+  }
+
+  .s3d-step {
+    grid-template-columns: 16px minmax(0, 1fr);
+    gap: 6px;
+    padding-right: 10px;
+  }
+
+  .s3d-step + .s3d-step {
+    padding-top: 0;
+    padding-left: 10px;
+    border-top: none;
+    border-left: 1px solid var(--line);
+  }
+
+  .s3d-step-text {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-size: 11px;
+    line-height: 1.45;
+  }
+
+  .s3d-path {
+    max-width: 40vw;
+  }
+}
+
+@media (max-width: 640px) {
+  /* 手机宽度：只保留 3 个步骤标题，引导卡保持紧凑 */
+  .s3d-steps {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+
+  .s3d-step {
+    grid-template-columns: 16px minmax(0, 1fr);
+    padding-right: 0;
+  }
+
+  .s3d-step + .s3d-step {
+    padding-top: 4px;
+    padding-left: 0;
+    border-top: 1px solid var(--line);
+    border-left: none;
+  }
+
+  .s3d-step-text {
+    display: none;
+  }
+}
+
+@media (max-width: 780px) {
+  .s3d-params {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .s3d-sep {
+    display: none;
+  }
+
+  .s3d-statusbar .spacer {
+    display: none;
+  }
+
+  .s3d-history .job-row {
+    grid-template-columns: 40px minmax(0, 1fr);
+  }
+
+  .s3d-job-actions {
+    grid-column: 2;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+}
+
+
+/* ---------------- 3D 打印面板 ---------------- */
+.print-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.print-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 14px;
+}
+.print-block {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  min-width: 0;
+}
+.print-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  min-width: 0;
+}
+.print-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--line-strong);
+  flex: none;
+}
+.print-dot.on {
+  background: var(--ok, #4f9d69);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--ok, #4f9d69) 22%, transparent);
+}
+.print-name {
+  font-weight: 600;
+  font-size: 12px;
+}
+.print-note {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+  min-width: 0;
+}
+.print-link {
+  color: var(--accent);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.print-link:hover {
+  text-decoration: underline;
+}
+.print-cad-row,
+.print-slice-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.print-cad-row .input:last-of-type {
+  flex: 1;
+  min-width: 200px;
+}
+.print-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.print-file {
+  font-size: 11px;
+  padding: 4px 8px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text-2);
+  cursor: pointer;
+  text-decoration: none;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.print-file:hover {
+  border-color: var(--line-strong);
+}
+.print-file.active {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.print-result {
+  border-radius: var(--r-sm);
+  padding: 7px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.print-result.ok {
+  border: 1px solid color-mix(in srgb, var(--ok, #4f9d69) 45%, var(--line));
+  background: color-mix(in srgb, var(--ok, #4f9d69) 7%, var(--surface));
+}
+.print-result.err {
+  border: 1px solid color-mix(in srgb, var(--danger, #c2544d) 45%, var(--line));
+  background: color-mix(in srgb, var(--danger, #c2544d) 7%, var(--surface));
+  color: var(--danger, #c2544d);
+}
+.print-dir {
+  word-break: break-all;
+}
