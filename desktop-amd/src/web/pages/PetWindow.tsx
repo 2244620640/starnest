@@ -65,6 +65,12 @@ declare global {
       ) => (() => void) | void;
       /** 从贴边收纳里滑出来 */
       petUntuck?: () => void;
+      /** 游戏识图出话：{ line, game, kind } */
+      onGameSay?: (cb: (payload: { line: string; game?: string; kind?: string }) => void) => () => void;
+      /** 游戏模式状态推送：{ active, kind } */
+      onGameMode?: (cb: (state: { active: boolean; kind: string }) => void) => () => void;
+      /** 全局热键 Alt+Space → 打开桌宠聊天 */
+      onPetOpenChat?: (cb: () => void) => () => void;
     };
   }
 }
@@ -89,6 +95,33 @@ export default function PetWindowPage(_props: { params?: URLSearchParams }) {
   const [status, setStatus] = useState('在陪你待机 · 单击打开菜单');
   const [menuOpen, setMenuOpen] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
+  const [gameKind, setGameKind] = useState<string>('none');
+  // 游戏识图出话：气泡显示 + 语音朗读（静默模式下 TTS 自身会静音）
+  useEffect(() => {
+    const off = window.starnestDesktop?.onGameSay?.((payload) => {
+      if (!payload?.line) return;
+      setBubble(payload.line);
+      window.setTimeout(() => setBubble(null), 8000);
+      void speakTts(payload.line).catch(() => undefined);
+    });
+    return () => {
+      try {
+        off?.();
+      } catch {
+        /* ignore */
+      }
+    };
+  }, []);
+  useEffect(() => {
+    const off = window.starnestDesktop?.onGameMode?.((state) => setGameKind(state.active ? state.kind : 'none'));
+    return () => {
+      try {
+        off?.();
+      } catch {
+        /* ignore */
+      }
+    };
+  }, []);
   const [chatDraft, setChatDraft] = useState('');
   const [chatSending, setChatSending] = useState(false);
   // 工程绑定：对话时后端只注入目录结构 + README 摘要，不读源码原文
@@ -591,7 +624,7 @@ export default function PetWindowPage(_props: { params?: URLSearchParams }) {
   return (
     <div
       ref={rootRef}
-      className={`pet-window${dock.tucked && dock.edge ? ` is-tucked tuck-${dock.edge}` : ''}`}
+      className={`pet-window${dock.tucked && dock.edge ? ` is-tucked tuck-${dock.edge}` : ''}${gameKind !== 'none' ? ` is-game is-game-${gameKind}` : ''}`}
       data-testid="pet-window"
       data-roommate-id={roommateId}
       data-dock-edge={dock.edge ?? ''}

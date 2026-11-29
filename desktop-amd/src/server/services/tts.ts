@@ -5,6 +5,7 @@ import { APP_ROOT, PATHS, RESOURCES_DIR, resolveResource } from '../env.ts';
 import { errorMessage, now, uid } from '../utils.ts';
 import { modelRoot } from './deploy.ts';
 import { indexttsSidecar, kokoroSidecar, sidecarState, wavDurationMs } from './ttsSidecar.ts';
+import { isGameModeActive } from './gameMode.ts';
 
 /**
  * 语音合成（TTS）
@@ -78,6 +79,10 @@ export interface TtsStatus {
   hint?: string;
   /** 静默模式（STARNEST_MUTE/STARNEST_HIDDEN）：前端不应自动播放 */
   muted?: boolean;
+  /** 是否处于游戏模式（打游戏时降载） */
+  gameMode?: boolean;
+  /** 游戏模式建议引擎（kokoro）；非游戏为 null */
+  preferredEngine?: 'kokoro' | null;
 }
 
 /** IndexTTS-2 用：data/tts-venv（桥接 ComfyUI 的 ROCm torch） */
@@ -371,6 +376,7 @@ export async function ttsStatus(): Promise<TtsStatus> {
     },
   ];
 
+  const gameModeActive = await isGameModeActive();
   return {
     available: Boolean(engine),
     engine,
@@ -387,6 +393,8 @@ export async function ttsStatus(): Promise<TtsStatus> {
       ? undefined
       : `没有可用的语音引擎：${[indextts.reason, kokoro.reason].filter(Boolean).join('；')}`,
     muted: isTtsMuted(),
+    gameMode: gameModeActive,
+    preferredEngine: gameModeActive ? 'kokoro' : null,
   };
 }
 

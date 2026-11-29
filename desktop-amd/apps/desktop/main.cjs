@@ -5,7 +5,7 @@
  * - 透明置顶桌宠窗口（#/pet）
  * - 托盘、单实例、崩溃重启、日志
  */
-const { app, BrowserWindow, Tray, Menu, nativeImage, shell, ipcMain, screen, dialog } = require('electron');
+const { app, BrowserWindow, Tray, Menu, nativeImage, shell, ipcMain, screen, dialog, globalShortcut, desktopCapturer } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const net = require('node:net');
@@ -578,6 +578,63 @@ function createPetWindow() {
   return petWindow;
 }
 
+/**
+ * 游戏陪伴热键：Alt+Space 随时唤起桌宠聊天（不切游戏窗口、不需要开主界面）。
+ * 若桌宠隐藏则先显示，再让渲染层打开聊天面板。
+ */
+/**
+ * 字幕朗读（Ctrl+Alt+O）：截屏 → 本地 OCR（RapidOCR sidecar）→ 只读字幕区域 → 桌宠气泡 + 朗读。
+ * 字幕区域默认取底部中间 80%×18%，可用 STARNEST_SUBTITLE_REGION="x,y,w,h"（1280×720 坐标）覆盖。
+ */
+async function readSubtitles() {
+  try {
+    const image = await captureScreenDataUrl();
+    const raw = String(process.env.STARNEST_SUBTITLE_REGION || '128,556,1024,130').split(',').map(Number);
+    const region = raw.length === 4 && raw.every((n) => Number.isFinite(n)) ? raw : [128, 556, 1024, 130];
+    const res = await fetch(baseUrl() + '/api/game/ocr', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ image, region }),
+    });
+    if (!res.ok) return;
+    const data = await res.json();
+    const text = String(data.text || '').trim();
+    if (!text) {
+      log('字幕朗读：这一屏没识别到文字');
+      return;
+    }
+    log(`字幕朗读（${data.ms ?? 0}ms）：${text.slice(0, 80)}`);
+    petWindow?.webContents?.send('pet:game-say', { line: text.slice(0, 120), game: '字幕', kind: 'single' });
+  } catch (err) {
+    log('字幕朗读失败：' + String(err).slice(0, 160));
+  }
+}
+
+function setupGameHotkey() {
+  const openChat = () => {
+    try {
+      if (!petWindow || petWindow.isDestroyed()) {
+        togglePet(true);
+        setTimeout(() => petWindow?.webContents.send('pet:open-chat'), 600);
+        return;
+      }
+      if (!petWindow.isVisible()) petWindow.showInactive();
+      petWindow.webContents.send('pet:open-chat');
+    } catch (err) {
+      log('热键打开桌宠聊天失败', String(err));
+    }
+  };
+  try {
+    const ok = globalShortcut.register('Alt+Space', openChat);
+    log(ok ? '游戏热键已注册：Alt+Space → 桌宠聊天' : '游戏热键注册失败（Alt+Space 可能被占用）');
+    const okRead = globalShortcut.register('Control+Alt+O', () => { void readSubtitles(); });
+    log(okRead ? '字幕热键已注册：Ctrl+Alt+O → 朗读屏幕字幕' : '字幕热键注册失败（Ctrl+Alt+O 可能被占用）');
+  } catch (err) {
+    log('游戏热键注册异常', String(err));
+  }
+  return openChat;
+}
+
 function togglePet(force) {
   const next = force === undefined ? !petVisible : force;
   if (next) {
@@ -591,6 +648,175 @@ function togglePet(force) {
   updateTrayMenu();
 }
 
+/* ---------------------------------------------------------------- 游戏模式 */
+
+let gameWatchTimer = null;
+let gameState = null;
+let gamePollBusy = false;
+
+function postJson(pathname, body) {
+  return fetch(baseUrl() + pathname, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body || {}),
+  }).catch(() => null);
+}
+
+function gameModeLabel() {
+  if (!gameState) return '游戏模式：检测中…';
+  if (gameState.override === 'on') return '游戏模式：已强制开启（点击切换）';
+  if (gameState.override === 'off') return '游戏模式：已关闭（点击切换）';
+  if (gameState.active) return '游戏模式：' + (gameState.kind === 'competitive' ? '竞技中' : '单机中') + '（点击切换）';
+  return '游戏模式：未检测到（点击切换）';
+}
+
+/** 进入/退出游戏时执行自动降载（只做可见的几件事，重活交给服务端策略） */
+async function applyGameUi(status) {
+  const active = Boolean(status && status.active);
+  try {
+    petWindow?.webContents?.send('pet:game-mode', { active, kind: status?.kind ?? 'none' });
+  } catch {
+    /* ignore */
+  }
+  if (active) {
+    // 打游戏时不要壁纸窗口挡画面
+    if (wallpaperWindow) {
+      try {
+        wallpaperWindow.close();
+      } catch {
+        /* ignore */
+      }
+    }
+    // 卸掉高显存 TTS（IndexTTS 约 6GB），游戏时只用 Kokoro
+    postJson('/api/tts/unload');
+    startVisionLoop();
+    log('游戏模式：进入 ' + (status?.kind ?? 'single') + ' → 降载（壁纸关 / 卸 IndexTTS）');
+  } else {
+    stopVisionLoop();
+    log('游戏模式：退出 → 恢复');
+  }
+  try {
+    updateTrayMenu();
+    tray?.setToolTip('星巢 StarNest · ' + gameModeLabel());
+  } catch {
+    /* ignore */
+  }
+}
+
+async function pollGameMode() {
+  if (gamePollBusy) return;
+  gamePollBusy = true;
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 8000);
+    const res = await fetch(baseUrl() + '/api/game/status', { signal: ctrl.signal });
+    clearTimeout(timer);
+    if (!res.ok) return;
+    const next = await res.json();
+    const prevKey = gameState ? `${gameState.active}|${gameState.kind}|${gameState.override}` : '';
+    const prevActive = Boolean(gameState && gameState.active);
+    const nextKey = `${next.active}|${next.kind}|${next.override}`;
+    gameState = next;
+    // 只有「进入/退出游戏」或「手动覆盖变化」才做窗口动作，避免每 10s 重复打日志
+    if (prevKey !== nextKey) {
+      if (Boolean(next.active) !== prevActive) await applyGameUi(next);
+      else {
+        try {
+          updateTrayMenu();
+          tray?.setToolTip('星巢 StarNest · ' + gameModeLabel());
+        } catch {
+          /* ignore */
+        }
+      }
+    }
+  } catch {
+    /* 服务端未就绪/超时：静默忽略 */
+  } finally {
+    gamePollBusy = false;
+  }
+}
+
+function startGameWatch() {
+  if (gameWatchTimer) return;
+  gameWatchTimer = setInterval(pollGameMode, 10000);
+  setTimeout(pollGameMode, 3000);
+  log('游戏模式监听已启动（10s 轮询 /api/game/status）');
+}
+
+function cycleGameOverride() {
+  const cur = gameState?.override ?? 'auto';
+  const next = cur === 'auto' ? 'on' : cur === 'on' ? 'off' : 'auto';
+  postJson('/api/game/mode', { mode: next }).then(() => setTimeout(pollGameMode, 300));
+}
+
+/* ---------------------------------------------------------------- 识图陪伴 */
+
+let visionTimer = null;
+let visionBusy = false;
+let lastGameSayAt = 0;
+
+/** 截主屏一帧（1280×720 缩略图，PNG dataURL），给服务端做两步识图 */
+async function captureScreenDataUrl() {
+  const sources = await desktopCapturer.getSources({
+    types: ['screen'],
+    thumbnailSize: { width: 1280, height: 720 },
+  });
+  if (!sources.length) throw new Error('没有可截取的屏幕');
+  const primary = sources.find((s) => /screen/i.test(s.id)) ?? sources[0];
+  return primary.thumbnail.toDataURL();
+}
+
+/** 跑一次：截图 → /api/game/observe → 桌宠说话（气泡 + 语音） */
+async function runVisionOnce() {
+  if (visionBusy) return;
+  if (!gameState || !gameState.active) return;
+  visionBusy = true;
+  try {
+    const image = await captureScreenDataUrl();
+    const res = await fetch(baseUrl() + '/api/game/observe', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ image, windowTitle: gameState?.title ?? '', kind: gameState?.kind ?? 'single' }),
+    });
+    if (!res.ok) return;
+    const data = await res.json();
+    if (!data || !data.ok || !data.line) {
+      if (data && data.error) log('识图未出话：' + String(data.error).slice(0, 120));
+      return;
+    }
+    lastGameSayAt = Date.now();
+    log(`识图出话（${Math.round(data.elapsedMs ?? 0)}ms · ${data.game}）：${data.line}`);
+    try {
+      petWindow?.webContents?.send('pet:game-say', { line: data.line, game: data.game, kind: gameState?.kind ?? 'single' });
+    } catch {
+      /* ignore */
+    }
+  } catch (err) {
+    log('识图失败：' + String(err).slice(0, 160));
+  } finally {
+    visionBusy = false;
+  }
+}
+
+function startVisionLoop() {
+  if (visionTimer) return;
+  const tick = () => {
+    runVisionOnce();
+    const interval = Math.max(10000, Number(gameState?.visionIntervalMs) || 20000);
+    visionTimer = setTimeout(tick, interval);
+  };
+  visionTimer = setTimeout(tick, 4000);
+  log('识图陪伴已启动（间隔 ' + Math.max(10000, Number(gameState?.visionIntervalMs) || 20000) + 'ms）');
+}
+
+function stopVisionLoop() {
+  if (visionTimer) {
+    clearTimeout(visionTimer);
+    visionTimer = null;
+    log('识图陪伴已停止');
+  }
+}
+
 function updateTrayMenu() {
   if (!tray) return;
   const menu = Menu.buildFromTemplate([
@@ -599,6 +825,7 @@ function updateTrayMenu() {
     { label: petVisible ? '隐藏桌宠' : '显示桌宠', click: () => togglePet() },
     { label: wallpaperWindow ? '关闭小屋壁纸窗口' : '小屋壁纸窗口', click: () => { if (wallpaperWindow) { try { wallpaperWindow.close(); } catch { /* ignore */ } } else { createWallpaperWindow(); } } },
     { label: '虚拟形象窗口（OBS 可捕获）', click: () => createAvatarWindow() },
+    { label: gameModeLabel(), click: () => cycleGameOverride() },
     { label: '桌宠窗口', enabled: false },
     { type: 'separator' },
     { label: '打开数据目录', click: () => shell.openPath(DATA_DIR) },
@@ -869,6 +1096,8 @@ if (!gotLock) {
       await startServer();
       createMainWindow();
       createTray();
+      setupGameHotkey();
+      startGameWatch();
       setTimeout(() => {
         mainWindow?.loadURL(baseUrl());
       }, 300);
@@ -925,6 +1154,8 @@ if (!gotLock) {
   });
 
   app.on('will-quit', () => {
+  try { globalShortcut.unregisterAll(); } catch { /* ignore */ }
+  try { if (gameWatchTimer) clearInterval(gameWatchTimer); } catch { /* ignore */ }
     if (serverProcess && serverProcess.pid) {
       try {
         if (process.platform === 'win32') execFile('taskkill', ['/pid', String(serverProcess.pid), '/T', '/F'], { windowsHide: true });
