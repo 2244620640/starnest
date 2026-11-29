@@ -109,3 +109,5 @@ git push --force origin main
 - 拉取：`git fetch origin && git merge origin/main`（不要 rebase 别人的提交）
 - 冲突：文档两边都留；代码按功能合并后**必须重跑门禁**
 - 台式机只改 `desktop-amd/`，笔记本只改 `laptop-nvidia/`；共享改动进三个目录并标 `[all-versions]`
+
+<!-- repo-index: UPLOAD-RULES | 2026-11-30 01:35 -->
