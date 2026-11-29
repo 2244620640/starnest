@@ -17,6 +17,7 @@ public static class CapW {
   [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
   [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
   [DllImport("user32.dll")] public static extern bool EnumWindows(EnumProc cb, IntPtr lp);
+  [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr hdc, uint flags);
   public delegate bool EnumProc(IntPtr h, IntPtr lp);
   public struct RECT { public int Left, Top, Right, Bottom; }
   public static IntPtr FindByPid(uint target) {
@@ -59,10 +60,38 @@ $r = New-Object CapW+RECT
 $w = $r.Right - $r.Left; $h = $r.Bottom - $r.Top
 if ($w -le 0 -or $h -le 0) { '{"ok":false,"error":"bad rect"}'; exit 0 }
 
+# 优先 PrintWindow（PW_RENDERFULLCONTENT=2）：即使窗口被其它窗口遮挡/在后台，也能拿到它自己的画面；
+# 某些硬件加速窗口返回空白 → 统计取样点，若几乎单色就回退到屏幕拷贝（可能截到遮挡物）。
 $bmp = New-Object System.Drawing.Bitmap $w, $h
-$g = [System.Drawing.Graphics]::FromImage($bmp)
-$g.CopyFromScreen($r.Left, $r.Top, 0, 0, (New-Object System.Drawing.Size $w, $h), [System.Drawing.CopyPixelOperation]::SourceCopy)
-$g.Dispose()
+$printed = $false
+try {
+  $g = [System.Drawing.Graphics]::FromImage($bmp)
+  $hdc = $g.GetHdc()
+  $printed = [CapW]::PrintWindow($hwnd, $hdc, 2)
+  $g.ReleaseHdc($hdc)
+  $g.Dispose()
+} catch { $printed = $false }
+
+$useFallback = (-not $printed)
+if ($printed) {
+  $samples = 0; $first = $null; $same = 0
+  for ($x = 0; $x -lt $w; $x += [Math]::Max(1, [int]($w / 12))) {
+    for ($y = 0; $y -lt $h; $y += [Math]::Max(1, [int]($h / 12))) {
+      $c = $bmp.GetPixel($x, $y).ToArgb()
+      $samples++
+      if ($null -eq $first) { $first = $c } elseif ($c -eq $first) { $same++ }
+    }
+  }
+  if ($samples -gt 0 -and ($same / $samples) -gt 0.98) { $useFallback = $true }
+}
+if ($useFallback) {
+  $bmp2 = New-Object System.Drawing.Bitmap $w, $h
+  $g2 = [System.Drawing.Graphics]::FromImage($bmp2)
+  $g2.CopyFromScreen($r.Left, $r.Top, 0, 0, (New-Object System.Drawing.Size $w, $h), [System.Drawing.CopyPixelOperation]::SourceCopy)
+  $g2.Dispose()
+  $bmp.Dispose()
+  $bmp = $bmp2
+}
 
 if ($maxW -gt 0 -and $w -gt $maxW) {
   $ratio = $maxW / $w

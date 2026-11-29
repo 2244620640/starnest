@@ -5,6 +5,7 @@ import {
   adoptForeground,
   getGameState,
   readSettings,
+  writeSettings,
   readWhitelist,
   removeWhitelist,
   setManual,
@@ -78,6 +79,26 @@ export default async function gameRoutes(app: FastifyInstance) {
       return await sayAbout(parsed.data.text, parsed.data.event ?? '手动');
     } catch (err) {
       return sendError(reply, err, 500);
+    }
+  });
+
+  /** 读写游戏模式设置（台词模型 / 截屏间隔 / OCR 保险档 / VLM 开关） */
+  app.put('/api/game/settings', async (req, reply) => {
+    const parsed = z
+      .object({
+        chatModel: z.string().max(80).optional(),
+        screenshotIntervalMs: z.number().int().min(2000).max(120000).optional(),
+        visionEnabled: z.boolean().optional(),
+        ocrSafe: z.boolean().optional(),
+        numGpu: z.number().int().min(0).max(999).optional(),
+      })
+      .safeParse(req.body ?? {});
+    if (!parsed.success) return reply.code(400).send({ error: '参数不合法' });
+    try {
+      writeSettings(parsed.data);
+      return getGameState();
+    } catch (err) {
+      return sendError(reply, err);
     }
   });
 

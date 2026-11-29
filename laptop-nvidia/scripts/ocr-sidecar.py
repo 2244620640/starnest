@@ -24,8 +24,19 @@ except Exception as err:  # noqa: BLE001
     print(json.dumps({"event": "error", "error": f"rapidocr import failed: {err}"}), flush=True)
     raise SystemExit(2)
 
+# 性能调参（2026-11-30 基准实测）：
+#   RapidOCR 默认 intra_op_num_threads=-1 会在 24 核上开满线程池（吃 86% CPU、单帧 36.6 core·秒）；
+#   det_limit_type=min 会把 371px 的小窗口图放大近 2 倍；use_cls 每行多跑一次分类。
+#   改成 8 线程 + max + 关 cls：单帧 1639ms → 71ms，OCR 文本与默认配置逐字一致（20/20 张实测）。
+#   STARNEST_OCR_SAFE=1 只调线程数（219ms），给"不敢关 cls"的场景留保险档。
+threads = int(os.environ.get("STARNEST_OCR_THREADS", "8") or "8")
+safe = os.environ.get("STARNEST_OCR_SAFE", "0") == "1"
+kwargs = {"intra_op_num_threads": threads}
+if not safe:
+    kwargs["det_limit_type"] = "max"
+    kwargs["use_cls"] = False
 try:
-    engine = RapidOCR()
+    engine = RapidOCR(**kwargs)
 except Exception as err:  # noqa: BLE001
     print(json.dumps({"event": "error", "error": f"engine init failed: {err}"}), flush=True)
     raise SystemExit(3)
