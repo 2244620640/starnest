@@ -2456,22 +2456,23 @@ body.pet-window-mode #root {
 }
 .pet-window-bubble {
   position: relative;
-  max-width: 224px;
-  padding: 7px 11px;
+  max-width: 100%;
+  padding: 5px 9px;
   background: #ffffff;
   color: #111111;
   border: 2px solid #111111;
-  border-radius: 14px;
-  font-size: 12px;
+  border-radius: 12px;
+  font-size: 11px;
   font-weight: 500;
-  line-height: 1.5;
-  box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.2);
+  line-height: 1.45;
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.2);
   -webkit-app-region: no-drag;
 }
+/* 小三角：位置由 JS 写入 --arrow-x（始终对准桌宠头顶），默认居中兜底 */
 .pet-window-bubble::after {
   content: '';
   position: absolute;
-  left: 50%;
+  left: var(--arrow-x, 50%);
   bottom: -7px;
   width: 10px;
   height: 10px;
