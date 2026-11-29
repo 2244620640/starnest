@@ -41,3 +41,5 @@ node scripts/verify-deploy.mjs   # 期望 24/24
 ## 目录
 
 见本目录 `AGENTS.md`；仓库整体说明见根目录 `README.md`。
+
+<!-- repo-index: desktop-amd | 2026-11-30 01:33 -->
