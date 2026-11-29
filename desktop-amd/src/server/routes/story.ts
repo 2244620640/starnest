@@ -37,12 +37,28 @@ export default async function storyRoutes(app: FastifyInstance) {
     const { sessionId, added } = ingestStoryText(parsed.data.text, parsed.data.game ?? '文本游戏');
     let summarized = false;
     let highlight: string | null = null;
+    let rounds = 0;
     if (added > 0) {
-      const result = await summarizePending(sessionId, 8);
-      summarized = result.summarized;
-      highlight = result.highlight;
+      // 长文本会一次进很多行：循环归纳，直到待归纳不足 8 行（最多 5 轮，避免卡住请求）
+      while (rounds < 5) {
+        const result = await summarizePending(sessionId, 8);
+        if (!result.summarized) break;
+        summarized = true;
+        if (result.highlight) highlight = result.highlight;
+        rounds += 1;
+      }
     }
-    return { ok: true, added, summarized, highlight, state: storyState() };
+    const state = storyState();
+    // 长文本一次可能进几百行：请求先返回，剩余待归纳行后台继续排空（最多 30 轮）
+    if (state.pendingLines >= 8) {
+      void (async () => {
+        for (let i = 0; i < 30; i += 1) {
+          const r = await summarizePending(sessionId, 8);
+          if (!r.summarized) break;
+        }
+      })().catch(() => undefined);
+    }
+    return { ok: true, added, summarized, highlight, state };
   });
 
   app.get('/api/story/state', async () => storyState());

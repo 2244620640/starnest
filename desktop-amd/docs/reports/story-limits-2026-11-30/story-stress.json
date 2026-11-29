@@ -1,0 +1,99 @@
+{
+  "text": {
+    "chars": 19915,
+    "ms": 3758,
+    "status": 200,
+    "added": 646,
+    "summarized": true,
+    "pendingAfter": 446,
+    "tooBig": {
+      "chars": 20115,
+      "status": 400,
+      "error": "需要 text（OCR 文本）"
+    }
+  },
+  "drain": {
+    "ms": 120770,
+    "pendingLeft": 6,
+    "events": 10,
+    "summaryLen": 37
+  },
+  "memory": [
+    {
+      "round": 8,
+      "ingestMs": 979,
+      "events": 12,
+      "pending": 0,
+      "summaryLen": 50,
+      "chars": 1,
+      "guesses": 3,
+      "dbKB": 3536
+    },
+    {
+      "round": 16,
+      "ingestMs": 796,
+      "events": 20,
+      "pending": 0,
+      "summaryLen": 29,
+      "chars": 1,
+      "guesses": 10,
+      "dbKB": 3536
+    },
+    {
+      "round": 24,
+      "ingestMs": 744,
+      "events": 28,
+      "pending": 0,
+      "summaryLen": 111,
+      "chars": 1,
+      "guesses": 10,
+      "dbKB": 3536
+    },
+    {
+      "round": 32,
+      "ingestMs": 776,
+      "events": 38,
+      "pending": 0,
+      "summaryLen": 626,
+      "chars": 2,
+      "guesses": 10,
+      "dbKB": 3536
+    },
+    {
+      "round": 40,
+      "ingestMs": 734,
+      "events": 46,
+      "pending": 0,
+      "summaryLen": 1165,
+      "chars": 2,
+      "guesses": 10,
+      "dbKB": 3580
+    }
+  ],
+  "chat": [
+    {
+      "msg": "帮我总结一下目前剧情",
+      "ms": 1152,
+      "status": 200,
+      "replyLen": 101,
+      "reply": "目前的剧情主要集中在主人公多次记录自己在日记中的对未说出话的犹豫。从第27章到第39章，她详细记述了她在日记中第580至第599次试图将那句话放入信并放进抽屉的过程。这些情节显示主人公一直在努力思考如…",
+      "saved": false
+    },
+    {
+      "msg": "我猜她一直在等的那个人其实不会回来，你怎么看",
+      "ms": 545,
+      "status": 200,
+      "replyLen": 101,
+      "reply": "这个猜测很有道理。从她的行动和多次对未说出口话的犹豫来看，似乎那个期待已久的人并不打算出现或回应。把那句话折进信里并放回抽屉最深处可能象征着某种内心的封闭或拒绝接收对方的信息。这也符合她之前提到过的反…",
+      "saved": true
+    }
+  ],
+  "limits": {
+    "events": 46,
+    "pending": 0,
+    "summaryLen": 1165,
+    "chars": 2,
+    "guesses": 10,
+    "dbKB": 3580
+  }
+}

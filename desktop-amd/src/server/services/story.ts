@@ -200,7 +200,14 @@ export async function summarizePending(sessionId: string, minLines = 8): Promise
     insertEvent.run(uid('evt_'), sessionId, nowAt, 'event', '', lines[lines.length - 1].text.slice(0, 60), 2);
   }
 
-  const summary = String(payload?.summary ?? '').trim() || session.summary || lines[lines.length - 1].text.slice(0, 120);
+  const fresh = String(payload?.summary ?? '').trim();
+  const oldSummary = String(session.summary ?? '').trim();
+  // 防覆盖：模型偶尔只写"最近一段"，明显短于旧摘要时保留旧内容再拼新内容（上限 2000 字）
+  const mergedSummary =
+    fresh && oldSummary && fresh.length < oldSummary.length * 0.6
+      ? `${oldSummary}｜${fresh}`
+      : fresh || oldSummary || lines[lines.length - 1].text.slice(0, 120);
+  const summary = mergedSummary.slice(0, 2000);
   db.prepare('UPDATE story_sessions SET summary = ?, chapter = ?, updated_at = ? WHERE id = ?').run(
     summary.slice(0, 2000),
     String(payload?.chapter ?? session.chapter ?? '').slice(0, 60),
