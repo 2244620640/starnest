@@ -52,7 +52,8 @@ function runStep(step) {
     const child = spawn(node, step.args, {
       cwd: root,
       stdio: 'inherit',
-      env: { ...process.env, FORCE_COLOR: '1' },
+      // 静默验收：子进程一律不弹窗、不出声（Electron 隐藏 / TTS 静音 / 浏览器 --mute-audio）
+    env: { ...process.env, FORCE_COLOR: '1', STARNEST_HIDDEN: '1', STARNEST_MUTE: '1' },
       windowsHide: true,
     });
     child.once('error', (error) => {

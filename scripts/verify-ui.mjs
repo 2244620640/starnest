@@ -133,6 +133,7 @@ async function main() {
     EDGE,
     [
       '--headless=new',
+        '--mute-audio',
       '--disable-gpu',
       '--hide-scrollbars',
       '--force-prefers-reduced-motion',

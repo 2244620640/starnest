@@ -224,7 +224,12 @@ function playUrl(url: string, myToken: number): Promise<void> {
     player.addEventListener('ended', onEnd);
     player.addEventListener('error', onErr);
     player.src = url;
-    void player.play().catch((err: unknown) => {
+    // 静默模式（自动验收/自动化）：把音量压掉，仍走状态机
+  if ((window as unknown as { __STARNEST_MUTED__?: boolean }).__STARNEST_MUTED__ === true) {
+    player.muted = true;
+    player.volume = 0;
+  }
+  void player.play().catch((err: unknown) => {
       cleanup();
       reject(err instanceof Error ? err : new Error('播放失败'));
     });

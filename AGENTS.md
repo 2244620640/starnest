@@ -177,6 +177,23 @@ G:\GPT_prj\ai\
 - **长时/重内存测试前**：先记录基线空闲内存 → 设定超时 → 结束后确认内存回到基线附近并清理测试产物；任何异常（僵尸进程、显存上下文崩）先恢复环境的可用性再继续。
 - 违反本条导致的远程断连属于不可接受故障，优先级高于「多跑一个测试」。
 
+## 8.7 静默验收（自动审查必须遵守）
+
+用户通过远程桌面看着工作台，**任何自动验收/测试都不许弹窗、不许出声**（曾出现过自动测试突然朗读、弹出窗口打断用户）。
+
+做法（已内置，新增脚本必须沿用）：
+
+| 手段 | 位置 | 作用 |
+| --- | --- | --- |
+| `STARNEST_HIDDEN=1` | `scripts/verify-all.mjs` 注入给所有子进程 | Electron 不显示窗口、`mute-audio` 开关打开 |
+| `STARNEST_MUTE=1` | 同上 + `services/tts.ts` 的 `isTtsMuted()` | `/api/tts/status` 返回 `muted:true`；前端 `lib/tts.ts` 不自动播放 |
+| `--mute-audio` | `verify-ui.mjs` / `capture-screenshots.mjs` / `smoke-agent.mjs` 的浏览器启动参数 | headless 浏览器也绝对静音 |
+| `-WindowStyle Hidden` / `windowsHide:true` | 所有 `Start-Process` / `spawn` | 不闪控制台窗口 |
+| 桌面壳自身 | `desktop/main.cjs` | `STARNEST_HIDDEN` 时 `app.commandLine.appendSwitch('mute-audio')`，主窗口不 show |
+
+**新写测试脚本时**：必须自己设 `STARNEST_HIDDEN=1`/`STARNEST_MUTE=1`，浏览器一律加 `--mute-audio`，
+不得调用会真正朗读的接口（SAPI 只合成 wav 文件，不朗读，已确认）。
+
 ## 9. 自主长程优化模式（仅在用户明确授权时启用）
 
 当用户在指令里明确说「全自动 / 自主 / 长程优化 / 不用问我 / 一直做到最好」时：先加载 `autonomous-optimizer`

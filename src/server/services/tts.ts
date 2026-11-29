@@ -76,6 +76,8 @@ export interface TtsStatus {
   sapiVoices: string[];
   sidecarReady: boolean;
   hint?: string;
+  /** 静默模式（STARNEST_MUTE/STARNEST_HIDDEN）：前端不应自动播放 */
+  muted?: boolean;
 }
 
 /** IndexTTS-2 用：data/tts-venv（桥接 ComfyUI 的 ROCm torch） */
@@ -288,6 +290,16 @@ async function synthesizeSapi(text: string, outFile: string): Promise<{ duration
   return { durationMs: wavDurationMs(outFile) };
 }
 
+/* ------------------------------------------------------------------ 静默模式 */
+
+/**
+ * 静默模式（自动验收/自动化脚本用）：`STARNEST_MUTE=1` 或 `STARNEST_HIDDEN=1`。
+ * 作用：TTS 状态里标记 muted，前端据此不自动播放；SAPI 本身只合成 wav（不朗读），无需额外处理。
+ */
+export function isTtsMuted(): boolean {
+  return process.env.STARNEST_MUTE === '1' || process.env.STARNEST_HIDDEN === '1';
+}
+
 /* ------------------------------------------------------------------ 状态 */
 
 export async function ttsStatus(): Promise<TtsStatus> {
@@ -374,6 +386,7 @@ export async function ttsStatus(): Promise<TtsStatus> {
     hint: engine
       ? undefined
       : `没有可用的语音引擎：${[indextts.reason, kokoro.reason].filter(Boolean).join('；')}`,
+    muted: isTtsMuted(),
   };
 }
 
