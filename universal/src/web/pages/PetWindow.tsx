@@ -99,6 +99,10 @@ export default function PetWindowPage(_props: { params?: URLSearchParams }) {
   const [chatMessages, setChatMessages] = useState<PetChatMessage[]>(() => loadLocal('pet.chat.desktop', []));
   const chatBodyRef = useRef<HTMLDivElement | null>(null);
   const chatInputRef = useRef<HTMLTextAreaElement | null>(null);
+  /** 桌宠根 / 气泡 / 立绘舞台：用于让窗口宽度贴合桌宠、让气泡箭头始终指向头顶 */
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const bubbleRef = useRef<HTMLDivElement | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
   const [inputH, setInputH] = useState(32);
   /** 贴边收纳状态（主进程推送；浏览器里永远是自由态） */
   const [dock, setDock] = useState<{ edge: 'left' | 'right' | 'top' | 'bottom' | null; tucked: boolean }>({
@@ -419,7 +423,9 @@ export default function PetWindowPage(_props: { params?: URLSearchParams }) {
     void refreshWorkspaceRecent();
   }, [chatOpen, workspace, refreshWorkspaceRecent]);
 
-  const IDLE_SIZE = { w: 280, h: 320 };
+  // 空闲态窗口：宽度只比桌宠宽 8px×2 → 贴边时桌宠几乎能贴到屏幕边缘（以前固定 280 宽，左右各空 64px）
+  const IDLE_PAD = 8;
+  const IDLE_SIZE = { w: size + IDLE_PAD * 2, h: size + 140 };
   // 打开对话时拉一次可用引擎/音色（缓存 60s 内不重复请求）
   const ttsStatusLoadedRef = useRef(false);
   useEffect(() => {
@@ -452,6 +458,28 @@ export default function PetWindowPage(_props: { params?: URLSearchParams }) {
     const h = size + 78 + inputH + (workspaceOpen ? 150 : 0);
     window.starnestDesktop?.petResize?.(chatW, h);
   }, [chatOpen, workspaceOpen, size, inputH, chatW]);
+
+  // 空闲态：窗口宽度贴合桌宠（贴边时能真正靠到屏幕边缘），并让气泡箭头始终对准桌宠头顶
+  useEffect(() => {
+    if (chatOpen || !visible) return;
+    const resize = () => window.starnestDesktop?.petResize?.(IDLE_SIZE.w, IDLE_SIZE.h);
+    const t1 = window.setTimeout(resize, 0);
+    const t2 = window.setTimeout(() => {
+      const bubbleEl = bubbleRef.current;
+      const stage = stageRef.current;
+      if (!bubbleEl || !stage) return;
+      const b = bubbleEl.getBoundingClientRect();
+      const s = stage.getBoundingClientRect();
+      if (!b.width || !s.width) return;
+      const headX = s.left + s.width / 2; // 桌宠头顶（立绘水平中心）
+      const rel = Math.min(Math.max(headX - b.left, 12), Math.max(12, b.width - 12));
+      bubbleEl.style.setProperty('--arrow-x', `${Math.round(rel)}px`);
+    }, 180);
+    return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+    };
+  }, [chatOpen, visible, size, bubble, status, menuOpen, IDLE_SIZE.w, IDLE_SIZE.h]);
 
   // 「点击对话框之外就退出对话」：失焦（点到其它窗口/桌面）即关闭
   useEffect(() => {
@@ -537,6 +565,7 @@ export default function PetWindowPage(_props: { params?: URLSearchParams }) {
 
   return (
     <div
+      ref={rootRef}
       className={`pet-window${dock.tucked && dock.edge ? ` is-tucked tuck-${dock.edge}` : ''}`}
       data-testid="pet-window"
       data-roommate-id={roommateId}
@@ -579,7 +608,7 @@ export default function PetWindowPage(_props: { params?: URLSearchParams }) {
           <div className="pet-window-menu-hint">单击对话 · 拖动换位</div>
         </div>
       ) : chatOpen && !bubble ? null : (
-        <div className="pet-window-bubble" data-testid="pet-window-status">
+        <div className="pet-window-bubble" data-testid="pet-window-status" ref={bubbleRef}>
           {bubble ?? status}
         </div>
       )}
@@ -697,6 +726,7 @@ export default function PetWindowPage(_props: { params?: URLSearchParams }) {
         </div>
       ) : null}
       <div
+        ref={stageRef}
         className="pet-window-stage"
         style={{ width: size }}
         onPointerDown={onPointerDown}

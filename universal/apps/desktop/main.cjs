@@ -255,7 +255,14 @@ async function openMain() {
 }
 
 function petWindowSize() {
-  return { width: 280, height: 320 };
+  // 上次窗口尺寸（渲染层按立绘宽度自适应后会写回），没有就用紧凑默认值
+  const state = readState();
+  const width = Number(state.petW);
+  const height = Number(state.petH);
+  if (Number.isFinite(width) && width >= 120 && width <= 520 && Number.isFinite(height) && height >= 180 && height <= 620) {
+    return { width: Math.round(width), height: Math.round(height) };
+  }
+  return { width: 200, height: 300 };
 }
 
 /**
@@ -733,8 +740,9 @@ function setupIpc() {
     const width = Number(size && size.width);
     const height = Number(size && size.height);
     if (!Number.isFinite(width) || !Number.isFinite(height)) return;
-    const w = Math.max(200, Math.min(520, Math.round(width)));
-    const h = Math.max(240, Math.min(620, Math.round(height)));
+    const w = Math.max(120, Math.min(520, Math.round(width)));
+    const h = Math.max(180, Math.min(620, Math.round(height)));
+    writeState({ petW: w, petH: h });
     // 聊天面板展开时先滑出，免得长高后卡在屏幕外
     if (petDock.tucked) untuckPet();
     try {
