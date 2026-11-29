@@ -80,6 +80,8 @@ export interface GameSettings {
   chatModel: string;
   /** OCR 保险档（只调线程，不关 cls/不放大） */
   ocrSafe: boolean;
+  /** 陪玩是否朗读（默认关：先只做文字，语音后续再开） */
+  speakEnabled: boolean;
 }
 
 export interface GameState {
@@ -101,6 +103,7 @@ const DEFAULT_SETTINGS: GameSettings = {
   visionEnabled: false,
   chatModel: '',
   ocrSafe: false,
+  speakEnabled: false,
 };
 
 /** 白名单落盘给监听器用（监听器每 1.5s 读一次，支持运行时新增/删除） */
@@ -180,6 +183,7 @@ export function readSettings(): GameSettings {
     visionEnabled: raw.visionEnabled === undefined ? DEFAULT_SETTINGS.visionEnabled : Boolean(raw.visionEnabled),
     chatModel: typeof raw.chatModel === 'string' ? raw.chatModel.trim().slice(0, 80) : DEFAULT_SETTINGS.chatModel,
     ocrSafe: raw.ocrSafe === undefined ? DEFAULT_SETTINGS.ocrSafe : Boolean(raw.ocrSafe),
+    speakEnabled: raw.speakEnabled === undefined ? DEFAULT_SETTINGS.speakEnabled : Boolean(raw.speakEnabled),
   };
 }
 
@@ -195,6 +199,7 @@ export function writeSettings(patch: Partial<GameSettings>): GameSettings {
     visionEnabled: patch.visionEnabled === undefined ? current.visionEnabled : Boolean(patch.visionEnabled),
     chatModel: patch.chatModel === undefined ? current.chatModel : String(patch.chatModel).trim().slice(0, 80),
     ocrSafe: patch.ocrSafe === undefined ? current.ocrSafe : Boolean(patch.ocrSafe),
+    speakEnabled: patch.speakEnabled === undefined ? current.speakEnabled : Boolean(patch.speakEnabled),
   };
   writeJson(KV_SETTINGS, next);
   return next;

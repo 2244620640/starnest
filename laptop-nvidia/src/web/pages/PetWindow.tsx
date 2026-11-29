@@ -106,6 +106,10 @@ export default function PetWindowPage(_props: { params?: URLSearchParams }) {
   const bubbleRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const [inputH, setInputH] = useState(32);
+  /** 陪玩状态（轮询 /api/game/companion/state 得到，用于菜单开关） */
+  const [companionRunning, setCompanionRunning] = useState(false);
+  const [companionModel, setCompanionModel] = useState("");
+
   /** 贴边收纳状态（主进程推送；浏览器里永远是自由态） */
   const [dock, setDock] = useState<{ edge: 'left' | 'right' | 'top' | 'bottom' | null; tucked: boolean }>({
     edge: null,
@@ -458,6 +462,24 @@ export default function PetWindowPage(_props: { params?: URLSearchParams }) {
     setChatOpen(true);
     applyIgnore(false);
   };
+  const toggleCompanion = async () => {
+    try {
+      if (companionRunning) {
+        await post("/api/game/companion/stop", {});
+        setCompanionRunning(false);
+        setBubble("陪玩已关闭");
+      } else {
+        await post("/api/game/companion/start", { intervalMs: 10000 });
+        setCompanionRunning(true);
+        setBubble("陪玩已开启：我看你玩游戏，随时说两句");
+      }
+      window.setTimeout(() => setBubble(null), 6000);
+    } catch {
+      setBubble("陪玩开关失败：后端未就绪？");
+      window.setTimeout(() => setBubble(null), 5000);
+    }
+  };
+
   const closeChat = () => {
     setChatOpen(false);
     setWorkspaceOpen(false);
@@ -509,9 +531,12 @@ export default function PetWindowPage(_props: { params?: URLSearchParams }) {
       try {
         const data = await get<{
           running: boolean;
+          model?: string;
           lines: Array<{ at: number; text: string; audioUrl?: string }>;
         }>('/api/game/companion/state');
         if (stopped) return;
+        setCompanionRunning(Boolean(data?.running));
+        if (typeof data?.model === "string") setCompanionModel(data.model);
         const line = data?.lines?.[0];
         const fresh = line && line.at > lastCompanionAtRef.current && Date.now() - line.at < 90_000;
         if (!fresh || !line) return;
@@ -531,7 +556,7 @@ export default function PetWindowPage(_props: { params?: URLSearchParams }) {
       }
     };
     void poll();
-    const timer = window.setInterval(poll, 3000);
+    const timer = window.setInterval(poll, 1500);
     return () => {
       stopped = true;
       window.clearInterval(timer);
@@ -662,13 +687,16 @@ export default function PetWindowPage(_props: { params?: URLSearchParams }) {
           <button type="button" onClick={() => { setMenuOpen(false); speak(); }}>
             <Icon name="spark" size={12} /> 说句话
           </button>
+          <button type="button" onClick={() => void toggleCompanion()}>
+            <Icon name={companionRunning ? "stop" : "play"} size={12} /> {companionRunning ? "停止陪玩" : "开始陪玩"}
+          </button>
           <button type="button" onClick={openMain}>
             <Icon name="home" size={12} /> 打开星巢
           </button>
           <button type="button" onClick={hide}>
             <Icon name="close" size={12} /> 回到托盘
           </button>
-          <div className="pet-window-menu-hint">单击对话 · 拖动换位</div>
+          <div className="pet-window-menu-hint">{companionRunning ? "陪玩中 · " + (companionModel || "qwen2.5:1.5b") : "单击对话 · 拖动换位"}</div>
         </div>
       ) : chatOpen && !bubble ? null : (
         <div className="pet-window-bubble" data-testid="pet-window-status" ref={bubbleRef}>

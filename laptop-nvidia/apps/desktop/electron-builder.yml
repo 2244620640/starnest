@@ -31,6 +31,13 @@ extraResources:
       - '**/*'
   - from: scripts/fetch-pets.mjs
     to: scripts/fetch-pets.mjs
+  # 游戏陪玩：前台窗口监听 + 窗口截屏 + 屏幕 OCR（零显存链路）
+  - from: scripts/foreground-watch.ps1
+    to: scripts/foreground-watch.ps1
+  - from: scripts/capture-window.ps1
+    to: scripts/capture-window.ps1
+  - from: scripts/ocr-sidecar.py
+    to: scripts/ocr-sidecar.py
   # 语音引擎：Python sidecar + torchaudio/modelscope/g2p_en 垫片（TTS 必需）
   - from: scripts/kokoro-sidecar.py
     to: scripts/kokoro-sidecar.py

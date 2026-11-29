@@ -10,7 +10,7 @@ import {
   removeWhitelist,
   setManual,
 } from '../services/gameMode.ts';
-import { getLastObservation, observeScreen, ocrStatus } from '../services/screenSense.ts';
+import { getLastObservation, observeScreen, ocrStatus, restartOcrSidecar } from '../services/screenSense.ts';
 import { companionState, sayAbout, startCompanion, stopCompanion } from '../services/gameCompanion.ts';
 import { errorMessage } from '../utils.ts';
 
@@ -90,12 +90,17 @@ export default async function gameRoutes(app: FastifyInstance) {
         screenshotIntervalMs: z.number().int().min(2000).max(120000).optional(),
         visionEnabled: z.boolean().optional(),
         ocrSafe: z.boolean().optional(),
+        speakEnabled: z.boolean().optional(),
         numGpu: z.number().int().min(0).max(999).optional(),
       })
       .safeParse(req.body ?? {});
     if (!parsed.success) return reply.code(400).send({ error: '参数不合法' });
     try {
+      const before = readSettings();
       writeSettings(parsed.data);
+      const after = readSettings();
+      // OCR 档位变化要重建 sidecar 才生效
+      if (before.ocrSafe !== after.ocrSafe) restartOcrSidecar();
       return getGameState();
     } catch (err) {
       return sendError(reply, err);

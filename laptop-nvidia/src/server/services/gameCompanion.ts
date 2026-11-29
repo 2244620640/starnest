@@ -15,7 +15,7 @@ import { errorMessage, now } from '../utils.ts';
  */
 
 const OLLAMA = (process.env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434').replace(/\/+$/, '');
-const MODEL = process.env.STARNEST_GAME_MODEL || 'qwen3:0.6b';
+const MODEL = process.env.STARNEST_GAME_MODEL || 'qwen2.5:1.5b';
 const VOICE = process.env.STARNEST_GAME_VOICE || 'zf_xiaobei';
 const MAX_LINE_CHARS = 40;
 
@@ -59,22 +59,38 @@ function normalize(text: string): string {
     .trim();
 }
 
+/** 画面只是菜单/设置/存档/商店等 UI 时不要搭话（galgame 常见"社区中心/点数商店/讨论区"） */
+function isUiText(text: string): boolean {
+  const ui = /(社区中心|点数商店|讨论区|运行日期|游戏时间|截图|截屏|设置|设定|选项|退出|返回标题|开始游戏|继续游戏|读取存档|保存|加载|画廊|回想|CG|音量|全屏|窗口|语言|按键|操作说明)/;
+  const hits = (text.match(ui) ?? []).length;
+  // 命中 2 个以上 UI 词、且整段很短 → 判定为菜单
+  return hits >= 2 && text.length <= 60;
+}
+
 /** 从画面文本猜事件（galgame/3A 通用词表，后续可配置） */
 function classify(text: string): string {
   const t = text.toLowerCase();
-  if (/(死亡|失败|game ?over|你死了|阵亡|战败|gameover|you died)/i.test(t)) return '死亡';
+  if (/(死亡|失败|game ?over|你死了|阵亡|战败|gameover|you died|复活|重来)/i.test(t)) return '死亡';
   if (/(胜利|通关|完成|clear|win|赢了|达成)/i.test(t)) return '胜利';
   if (/(选项|选择|choose|分支|chapter|序章|第.章)/i.test(t)) return '剧情';
-  if (/(任务|quest|目标|objective)/i.test(t)) return '任务';
+  if (/(任务|quest|目标|objective|血量|HP|BOSS|Boss|击杀|等级|升级)/.test(text)) return '战斗';
   return '画面';
 }
 
 /** 用 CPU 小模型生成一句台词（num_gpu=0 保证游戏时不占显存） */
 async function makeLine(event: string, text: string): Promise<string> {
+  // 小模型（1–2B）对"提示词里写示例"很敏感，会直接抄；所以把示例放进**对话历史**里当 few-shot，
+  // 模型只需照着语气接一句。温度压低一点减少胡言，num_predict 放宽到 64 防止半句被截断。
   const system =
-    '你是一个陪玩家打游戏的桌宠：中文、口语、短句（不超过 30 字）、不说教、不复读。' +
-    '根据画面文字说一句自然的陪伴台词：可以吐槽、关心、接话或好奇追问。不要罗列识别的文字。';
-  const user = `事件：${event}\n画面文字：${text.slice(0, 300)}`;
+    '你是坐在玩家旁边一起看他打游戏的桌宠。每次看到画面，就随口说一句很短的中文反应（不超过 25 字），' +
+    '像朋友在旁边吐槽、惊叹、关心或接话。只输出这一句台词，不要解释、不要复述画面、不要提菜单。';
+  const story = text
+    .split(/[。！？!?\n]/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .slice(-4)
+    .join('。');
+  const scene = (story || text).slice(0, 160);
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 25_000);
   try {
@@ -85,19 +101,29 @@ async function makeLine(event: string, text: string): Promise<string> {
       body: JSON.stringify({
         model: readSettings().chatModel || MODEL,
         stream: false,
+        keep_alive: '30m',
         think: false,
-        options: { num_gpu: 0, num_thread: 8, num_predict: 64, temperature: 0.85, top_p: 0.9 },
+        options: { num_gpu: 0, num_thread: 8, num_predict: 64, temperature: 0.7, top_p: 0.9 },
         messages: [
           { role: 'system', content: system },
-          { role: 'user', content: user },
+          // few-shot：与当前画面无关的两个例子，只教语气
+          { role: 'user', content: '画面：天空忽然裂开一道口子，黑雨落下来。\n事件：剧情\n说一句：' },
+          { role: 'assistant', content: '这天空……看着有点不妙啊。' },
+          { role: 'user', content: '画面：他整整找了三天，只找到一枚烧焦的纽扣。\n事件：剧情\n说一句：' },
+          { role: 'assistant', content: '找了这么久就剩这个……有点难受。' },
+          { role: 'user', content: `画面：${scene}\n事件：${event}\n说一句：` },
         ],
       }),
     });
     if (!res.ok) throw new Error(`Ollama HTTP ${res.status}`);
     const data = (await res.json()) as { message?: { content?: string }; response?: string };
     const raw = (data.message?.content ?? data.response ?? '').trim();
-    const line = raw.replace(/^["「『]|["」』]$/g, '').replace(/\s+/g, '').slice(0, MAX_LINE_CHARS);
-    return line || '这画面有点意思。';
+    const line = raw
+      .replace(/^["「『]|["」』]$/g, '')
+      .replace(/\s+/g, '')
+      .split(/\n/)[0]
+      .slice(0, MAX_LINE_CHARS);
+    return line;
   } finally {
     clearTimeout(timeout);
   }
@@ -115,28 +141,52 @@ export async function composeLine(event: string, ocrText: string): Promise<Compa
     text = '';
   }
   const llmMs = now() - started;
-  if (!text) {
-    // 模型失败也要出声，避免"哑巴陪玩"
-    text = '我在呢，继续。';
+  // 复述守卫：小模型容易把画面文字再念一遍（提示词禁止了但偶尔失效）
+  if (text) {
+    const lineOnly = text.replace(/[^\u4e00-\u9fa5]/g, '');
+    const sceneOnly = ocrText.replace(/[^\u4e00-\u9fa5]/g, '');
+    if (lineOnly.length >= 6 && sceneOnly.length >= 6) {
+      const hit = lineOnly.split('').filter((ch) => sceneOnly.includes(ch)).length;
+      const ratio = hit / lineOnly.length; // 台词里有多少字来自画面
+      const share = lineOnly.length / sceneOnly.length; // 台词占画面的比例
+      if (ratio > 0.8 && share > 0.5) {
+        const pool = ['我在旁边看着呢，继续吧。', '这一段有点舍不得快进。', '别急，我陪你慢慢看。', '这气氛，我先不出声了。'];
+        text = pool[Math.floor(Math.random() * pool.length)];
+      }
+    }
   }
-  let audioUrl: string | undefined;
-  let durationMs: number | undefined;
-  let ttsMs = 0;
-  const ttsStart = now();
-  try {
-    const result = await synthesize(text, { engine: 'kokoro', voice: VOICE });
-    audioUrl = result.url;
-    durationMs = result.durationMs;
-    ttsMs = now() - ttsStart;
-  } catch (err) {
-    ttsMs = now() - ttsStart;
-    lastError = `TTS 失败：${errorMessage(err)}`;
+  if (!text) text = '我在呢，继续。';
+  // 模型偶尔会拿"菜单/设置"当借口搪塞；剧情/战斗事件下换一次更明确的提示
+  const looksLikeRefusal = /菜单|设置|存档|商店|先看看|没什么好说|不知道说什么|继续玩吧|有什么想说的|新发现|好的，|收到/.test(text);
+  if (looksLikeRefusal && event !== '菜单') {
+    try {
+      const retry = await makeLine(event, `${ocrText}\n（请针对这段画面里正在发生的事，像旁边看的人那样具体反应一句，不要泛泛而谈）`);
+      if (retry && !/菜单|设置|存档|商店/.test(retry)) text = retry;
+    } catch {
+      /* 保留原台词 */
+    }
   }
-  const line: CompanionLine = { at: now(), event, text, audioUrl, durationMs, llmMs, ttsMs, ocrText: ocrText.slice(0, 300) };
-  if (llmError) lastError = `LLM 失败：${llmError}`;
+  // 关键：先把台词放进列表（桌宠气泡 3s 内就能看到文字），语音再异步补
+  const line: CompanionLine = { at: now(), event, text, llmMs, ttsMs: 0, ocrText: ocrText.slice(0, 300) };
   recentLines.unshift(line);
   if (recentLines.length > 20) recentLines.pop();
   stats.lines += 1;
+  if (llmError) lastError = `LLM 失败：${llmError}`;
+
+  // 语音默认关闭（先打磨文本）；打开后异步补音频，不阻塞气泡显示
+  const speak = readSettings().speakEnabled;
+  if (speak) {
+    const ttsStart = now();
+    try {
+      const result = await synthesize(text, { engine: 'kokoro', voice: VOICE });
+      line.audioUrl = result.url;
+      line.durationMs = result.durationMs;
+      line.ttsMs = now() - ttsStart;
+    } catch (err) {
+      line.ttsMs = now() - ttsStart;
+      lastError = `TTS 失败：${errorMessage(err)}`;
+    }
+  }
   // 记忆：只记「有信息量」的画面，避免刷屏
   try {
     if (ocrText.length >= 8) {
@@ -187,6 +237,10 @@ async function tick(): Promise<void> {
     }
     lastText = text;
     if (text.length < 6) {
+      stats.unchanged += 1;
+      return;
+    }
+    if (isUiText(text)) {
       stats.unchanged += 1;
       return;
     }

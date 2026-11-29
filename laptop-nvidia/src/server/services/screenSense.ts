@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { PATHS, resolveResource } from '../env.ts';
+import { readSettings } from './gameMode.ts';
 import { errorMessage, now, uid } from '../utils.ts';
 
 /**
@@ -88,7 +89,13 @@ function ensureSidecar(): void {
       windowsHide: true,
       stdio: ['pipe', 'pipe', 'pipe'],
       // Windows 下 Python stdout 默认 cp936，必须强制 UTF-8，否则中文 OCR 结果乱码
-      env: { ...process.env, PYTHONIOENCODING: 'utf-8', PYTHONUTF8: '1' },
+      env: {
+        ...process.env,
+        PYTHONIOENCODING: 'utf-8',
+        PYTHONUTF8: '1',
+        // OCR 档位：0=调参版(71–168ms) 1=保险档(220ms)，来自 game.settings.ocrSafe
+        STARNEST_OCR_SAFE: readSettings().ocrSafe ? '1' : '0',
+      },
     });
   } catch (err) {
     sidecarError = errorMessage(err);
@@ -197,7 +204,7 @@ export async function captureWindow(pid = 0): Promise<{ ok: boolean; capture?: C
   return new Promise((resolve) => {
     const child = spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script], {
       windowsHide: true,
-      env: { ...process.env, STARNEST_CAP_PID: String(pid || 0), STARNEST_CAP_OUT: png, STARNEST_CAP_MAXW: '1280' },
+      env: { ...process.env, STARNEST_CAP_PID: String(pid || 0), STARNEST_CAP_OUT: png, STARNEST_CAP_MAXW: process.env.STARNEST_CAP_MAXW || '800' },
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     let out = '';
@@ -293,14 +300,32 @@ export async function observeScreen(pid = 0): Promise<ObservationResult> {
     lastObservation = failure;
     return failure;
   }
-  const ocr = await sendRequest(shot.capture.png);
+  let ocr = await sendRequest(shot.capture.png);
+  // sidecar 刚重启/崩溃时首帧会失败：重建一次再试，避免把"正在重启"当成"OCR 不可用"
+  if (!ocr.ok && /退出|超时|未就绪/.test(ocr.error ?? '')) {
+    restartOcrSidecar();
+    const retryReady = await waitReady(15_000);
+    if (retryReady) ocr = await sendRequest(shot.capture.png);
+  }
+  // 过滤噪声行：标题栏文字、纯 UI 菜单词（否则模型会对着"社区中心/点数商店"尬聊）
+  const title = (shot.capture.title || '').trim();
+  const cleanLines = (ocr.lines ?? []).filter((line) => {
+    const s = line.trim();
+    if (!s) return false;
+    if (title && (s === title || title.includes(s))) return false;
+    if (/^(运行日期|游戏时间|社区中心|点数商店|讨论区|是|吗？|AUTO|自动|SKIP|读档|存档)$/.test(s)) return false;
+    // 星巢自己的窗口压上来时会截到这些文字，过滤掉（正常游玩时游戏在最上层，不会出现）
+    if (/星巢|StarNest|DeepSeek|最近：|启动于/.test(s)) return false;
+    if (/^\d{4}\/\d{1,2}\/\d{1,2}/.test(s) || /^\d{1,2}:\d{2}:\d{2}$/.test(s)) return false;
+    return true;
+  });
   const result: ObservationResult = {
     ok: ocr.ok,
     at: started,
     pid: shot.capture.pid,
     capture: shot.capture,
-    text: ocr.text ?? '',
-    lines: ocr.lines ?? [],
+    text: cleanLines.join(' '),
+    lines: cleanLines,
     ocrMs: ocr.ms ?? 0,
     totalMs: now() - started,
     ...(ocr.ok ? {} : { error: ocr.error ?? 'OCR 失败' }),
@@ -324,6 +349,21 @@ export async function observeScreen(pid = 0): Promise<ObservationResult> {
 
 export function getLastObservation(): ObservationResult | null {
   return lastObservation;
+}
+
+/** 设置变更后重启 OCR sidecar（档位/线程变化需要重新建 session） */
+export function restartOcrSidecar(): { restarted: boolean } {
+  if (sidecar && !sidecar.killed) {
+    try {
+      sidecar.kill();
+    } catch {
+      /* ignore */
+    }
+    sidecar = null;
+    sidecarReady = false;
+  }
+  ensureSidecar();
+  return { restarted: Boolean(sidecar) };
 }
 
 export function ocrStatus(): { python: string | null; ready: boolean; error: string | null } {
