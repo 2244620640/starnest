@@ -160,3 +160,22 @@ Kokoro TTS（CPU）     记忆库（node:sqlite）
 **已知限制**
 - 游戏被其它窗口遮挡时，屏幕拷贝会截到遮挡物 → 已用文字过滤兜底；彻底解决需要 Windows Graphics Capture（P1）
 - 事件词表仍简单（死亡/胜利/剧情/任务/战斗/画面），需要按游戏补
+
+## 13. 可配置化收尾（2026-11-30 06:1x）
+
+**OCR 档位做成设置项**（不再只靠环境变量）
+- `PUT /api/game/settings {"ocrSafe":true|false}`：false=调参版（默认，快），true=保险档（只调线程，零回归）
+- 切换后自动重建 OCR sidecar；sidecar 崩溃/重启期间的请求自动重试一次
+- 截图宽度上限默认 **800px**（实测：1222px → 800px 后 OCR 从 ~600ms 降到 ~230–480ms，
+  再降到 640px 虽更快但会丢字，故取 800）
+
+**语音"可选"已验证（6/6）**
+| 场景 | 结果 |
+| --- | --- |
+| speakEnabled=true | 台词「谢谢你，我感觉好些了。」+ 音频 `tts_bc40c610a4684074.wav`（合成 2.7s） |
+| speakEnabled=false | 台词「这雨下得这么大，不知道他们……」；ttsMs=0，不合成 |
+| 显存 | 7540 → 7541 MiB（**零增长**，AI 全程 CPU） |
+
+**回归门禁**：`tsc` 0 错误、`vite build` 通过、`test-pet-bounds` 39/39、`verify-all` 见提交记录。
+
+**当前默认组合**：RapidOCR 调参版 + qwen2.5:1.5b + 语音关 + 8–10s 一帧 + 气泡文字优先。
