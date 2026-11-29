@@ -111,3 +111,30 @@ git push --force origin main
 - 台式机只改 `desktop-amd/`，笔记本只改 `laptop-nvidia/`；共享改动进三个目录并标 `[all-versions]`
 
 <!-- repo-index: UPLOAD-RULES | 2026-11-30 01:35 -->
+
+## 9. 本地只检出「台式机版本」（节省磁盘）
+
+三个版本目录各自 15MB 代码，但本地开发只需要目前这台机器的版本。用 **git sparse-checkout** 只检出 `desktop-amd/`
+（其余两个版本仍在仓库里，需要时再检出）：
+
+```powershell
+# 只检出桌面版（根目录说明文件会自动保留）
+git sparse-checkout init --cone
+git sparse-checkout set desktop-amd
+
+# 需要临时看笔记本版本：
+git sparse-checkout add laptop-nvidia
+# 恢复全部：
+git sparse-checkout disable
+```
+
+`data/`（数据库/模型/venv，约 15GB）与 `node_modules/`（约 300MB）是本地运行时数据，**不入库**；
+`desktop-amd/data`、`desktop-amd/node_modules` 是指向仓库根的目录联接（junction），换机器需各自准备。
+
+**清理技巧**：如果 `.git` 异常变大（曾因误提交把 `data/` 15GB 写进对象库），按顺序：
+
+```powershell
+git reflog expire --expire=now --all
+git gc --prune=now
+Remove-Item .git\lfs\objects -Recurse -Force   # 没有 .gitattributes 时是无效缓存
+```
