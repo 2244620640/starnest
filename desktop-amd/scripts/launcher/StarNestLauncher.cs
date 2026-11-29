@@ -272,11 +272,13 @@ static class StarNestLauncher
         string env = Environment.GetEnvironmentVariable("STARNEST_HOME");
         if (!string.IsNullOrWhiteSpace(env)) candidates.Add(env.Trim().Trim('"'));
 
+        var bases = new List<string>();
         try
         {
             string dir = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\', '/');
             for (int i = 0; i < 5; i++)
             {
+                bases.Add(dir);
                 candidates.Add(dir);
                 string parent = Path.GetDirectoryName(dir);
                 if (string.IsNullOrEmpty(parent) || parent == dir) break;
@@ -285,12 +287,24 @@ static class StarNestLauncher
         }
         catch { }
 
+        bases.Add(DefaultRoot);
         candidates.Add(DefaultRoot);
         // three-version repo (2026-11-30 restructure): root has desktop-amd / laptop-nvidia / universal
-        // laptop first, then universal, then desktop-amd
-        foreach (string sub in new[] { "laptop-nvidia", "universal", "desktop-amd" })
+        // 选择顺序：STARNEST_PLATFORM 显式指定 → 按显卡厂商（有 nvidia-smi 当 N 卡）→ 另一个 → universal。
+        // 注意：exe 放在某个版本目录里时，上面的「逐级向上」已经能定位到该目录，这里的顺序只在 exe 放仓库根时生效。
+        string platform = (Environment.GetEnvironmentVariable("STARNEST_PLATFORM") ?? string.Empty).Trim().ToLowerInvariant();
+        bool nvidia = false;
+        try { nvidia = File.Exists(Path.Combine(Environment.SystemDirectory, "nvidia-smi.exe")); } catch { }
+        var order = new List<string>();
+        if (platform == "laptop-nvidia" || platform == "laptop" || platform == "nvidia") order.Add("laptop-nvidia");
+        else if (platform == "desktop-amd" || platform == "desktop" || platform == "amd") order.Add("desktop-amd");
+        order.Add(nvidia ? "laptop-nvidia" : "desktop-amd");
+        order.Add(nvidia ? "desktop-amd" : "laptop-nvidia");
+        order.Add("universal");
+        foreach (string sub in order)
         {
-            candidates.Add(Path.Combine(DefaultRoot, sub));
+            // exe 放在仓库根（父目录里没有 package.json）时：root\<版本> 才是真正项目目录
+            foreach (string b in bases) candidates.Add(Path.Combine(b, sub));
         }
 
         foreach (string c in candidates)

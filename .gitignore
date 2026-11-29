@@ -22,3 +22,7 @@ desktop.ini
 # 每个版本目录内也有自己的 .gitignore（assets/pets 等）
 
 # repo-index: 本地忽略规则 | 2026-11-30 01:35
+
+# 本地启动器/安装包（二进制不入库）
+*.exe
+启动星巢.exe

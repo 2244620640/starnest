@@ -4,6 +4,16 @@
 > 生成物：`dist-desktop\StarNest-launcher.exe`（16KB，C# 编译，无 Electron / 无运行时依赖）
 > 源码：`scripts/launcher/StarNestLauncher.cs` ｜ 构建：`scripts/make-launcher.ps1`
 
+## 0. 在哪（两个位置，都指向同一份 exe）
+
+| 位置 | 说明 |
+| --- | --- |
+| 仓库根 `启动星巢.exe` | 双击即用；放在根目录时它按「本机显卡 / STARNEST_PLATFORM」自动选版本目录（台式机 → `desktop-amd/`） |
+| `desktop-amd/dist-desktop/StarNest-launcher.exe` | 放在版本目录里（或它的 dist-desktop 里）时，逐级向上就能直接定位到 `desktop-amd/` |
+| 桌面快捷方式 `StarNest.lnk` | `scripts/make-launcher.ps1` 编译时自动创建 |
+
+> 本仓库本地开发**只做台式机部分**（`desktop-amd/`）。笔记本版与整合版代码在仓库里保留，但不在本机检出、也不在本机维护。
+
 ## 1. 怎么用
 
 1. 双击桌面上的 **「星巢 StarNest」** 快捷方式（或 `dist-desktop\StarNest-launcher.exe`）。
