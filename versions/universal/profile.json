@@ -1,0 +1,29 @@
+{
+  "id": "universal",
+  "label": "全平台整合版",
+  "platform": "universal",
+  "gpu": "any",
+  "description": "一个包同时带「台式 A 卡」与「笔记本 N 卡」两套档案；启动时按显卡厂商自动选档案（AMD→台式 A 卡，NVIDIA→笔记本 N 卡），也可用 STARNEST_PROFILE 强制指定。",
+  "selection": {
+    "default": "auto",
+    "autoRule": "按最大独显厂商：AMD/Intel → amd-desktop 档案；NVIDIA → nvidia-laptop 档案；都探测不到 → amd-desktop（保守大预算）",
+    "overrideEnv": "STARNEST_PROFILE=amd-desktop|nvidia-laptop"
+  },
+  "profiles": {
+    "amd-desktop": {
+      "budget": { "vramGb": 24, "ramGb": 24, "concurrentEngines": 2 },
+      "engines": { "comfyPort": 8192, "preferGpu": true, "comfyBackend": "rocm" },
+      "ui": { "petDefault": true, "wallpaperDefault": true, "defaultTtsEngine": "indextts" }
+    },
+    "nvidia-laptop": {
+      "budget": { "vramGb": 12, "ramGb": 16, "concurrentEngines": 1 },
+      "engines": { "comfyPort": 8188, "preferGpu": true, "comfyBackend": "cuda" },
+      "ui": { "petDefault": true, "wallpaperDefault": false, "defaultTtsEngine": "kokoro" }
+    }
+  },
+  "notes": [
+    "整合版是唯一允许「按硬件自动选档案」的版本：因为它要同时跑在 A 卡台式机与 N 卡笔记本上。",
+    "amd-desktop / nvidia-laptop 两个单平台版本**不做自动判定**，永远用自己那份档案。",
+    "整合版打包时带上 versions/ 下全部三份档案。"
+  ]
+}

@@ -1,0 +1,144 @@
+/* 星巢 StarNest · 移动端样式覆盖（只在 apps/mobile 构建里注入）
+ * 复用桌面端设计系统的变量与类，只做「窄屏可用性」层面的修正：
+ *  - 侧边栏改为底部标签栏；顶栏压缩；弹窗/卡片全宽
+ *  - 触控目标 ≥ 40px；输入框字号 ≥16px（避免 iOS 聚焦缩放）
+ */
+
+@media (max-width: 720px) {
+  :root {
+    --mobile-tabbar-h: 56px;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    font-size: 15px;
+    overscroll-behavior-y: none;
+  }
+
+  /* 外壳：主内容区铺满，底部给标签栏留空间 */
+  .app-shell,
+  .app {
+    display: block !important;
+    padding-bottom: calc(var(--mobile-tabbar-h) + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* 侧边栏 → 底部标签栏 */
+  .sidebar {
+    position: fixed !important;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    top: auto !important;
+    width: 100% !important;
+    height: calc(var(--mobile-tabbar-h) + env(safe-area-inset-bottom, 0px));
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center;
+    overflow-x: auto !important;
+    overflow-y: hidden;
+    padding: 0 4px env(safe-area-inset-bottom, 0px) !important;
+    gap: 2px;
+    z-index: 60;
+    backdrop-filter: blur(14px);
+  }
+
+  .sidebar .sidebar-brand,
+  .sidebar .sidebar-footer,
+  .sidebar .nav-group-title {
+    display: none !important;
+  }
+
+  .sidebar .nav-group,
+  .sidebar nav {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center;
+    gap: 2px;
+    width: 100%;
+    overflow-x: auto;
+  }
+
+  .sidebar .nav-item {
+    flex: 0 0 auto;
+    min-width: 64px;
+    min-height: 44px;
+    justify-content: center;
+    padding: 6px 8px !important;
+    border-radius: 10px;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+
+  .sidebar .nav-item .nav-hint {
+    display: none;
+  }
+
+  /* 顶栏压缩 */
+  .topbar {
+    padding: 6px 10px !important;
+    min-height: 48px;
+  }
+  .topbar .topbar-subtitle,
+  .topbar .topbar-breadcrumb {
+    display: none;
+  }
+
+  /* 页面容器与卡片 */
+  .page {
+    padding: 10px 10px 16px !important;
+  }
+  .card {
+    border-radius: 12px;
+  }
+  .row.between.wrap {
+    gap: 8px;
+  }
+
+  /* 表格/清单：允许横向滚动而不是撑爆布局 */
+  .table-wrap,
+  .deploy-list {
+    overflow-x: auto;
+  }
+
+  /* 触控与输入 */
+  button,
+  .btn {
+    min-height: 40px;
+  }
+  input:not([type='checkbox']):not([type='range']),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+
+  /* 弹窗全宽 */
+  .modal,
+  .modal-panel,
+  [role='dialog'] {
+    width: calc(100vw - 16px) !important;
+    max-width: none !important;
+    max-height: calc(100vh - 32px) !important;
+    margin: 8px !important;
+  }
+
+  /* 桌宠/宿舍在移动端隐藏（由桌面壳承载） */
+  .pet-dock,
+  .pet-window {
+    display: none !important;
+  }
+}
+
+/* 横屏手机：标签栏更矮 */
+@media (max-width: 900px) and (orientation: landscape) {
+  .sidebar {
+    height: calc(var(--mobile-tabbar-h) + env(safe-area-inset-bottom, 0px));
+  }
+  .sidebar .nav-item {
+    min-width: 76px;
+  }
+}

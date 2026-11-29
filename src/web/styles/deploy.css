@@ -1,0 +1,249 @@
+/* ------------------------------------------------------------------ 部署与预算（deploy 页面） */
+
+.deploy-page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* 硬件卡片 */
+.deploy-hw {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+}
+.deploy-hw-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 9px 11px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  min-width: 0;
+}
+.deploy-hw-item strong {
+  font-size: 13px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.deploy-hw-path {
+  grid-column: 1 / -1;
+}
+.deploy-hw-path code {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: block;
+}
+
+/* 预算 */
+.deploy-budget {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.deploy-budget-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+}
+.deploy-slider {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.deploy-slider input[type='range'] {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--accent);
+}
+.deploy-slider input[type='number'] {
+  width: 68px;
+  text-align: center;
+}
+
+/* 方案 */
+.deploy-plan {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.deploy-plan-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.deploy-plan-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 12px;
+}
+.deploy-plan-stats > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+}
+.deploy-notes {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+/* 下载任务 */
+.deploy-jobs {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.deploy-job {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+}
+.deploy-job.done {
+  border-color: color-mix(in srgb, var(--ok, #4f9d69) 45%, var(--line));
+}
+.deploy-job.failed {
+  border-color: color-mix(in srgb, var(--danger, #c2544d) 45%, var(--line));
+}
+.deploy-job-name {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* 清单 */
+.deploy-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.deploy-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+.deploy-item:hover {
+  border-color: var(--line-strong);
+}
+.deploy-item.selected {
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--line));
+  background: color-mix(in srgb, var(--accent) 4%, var(--surface));
+}
+.deploy-item.blocked {
+  opacity: 0.72;
+}
+.deploy-item-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.deploy-item-desc {
+  margin: 0;
+  line-height: 1.5;
+}
+.deploy-item-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.deploy-item-actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+@media (max-width: 900px) {
+  .deploy-item {
+    flex-direction: column;
+  }
+  .deploy-item-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
+
+/* 自由组合：清单勾选框 */
+.deploy-item-check {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  padding-top: 2px;
+  cursor: pointer;
+}
+.deploy-item-check input[type='checkbox'] {
+  width: 15px;
+  height: 15px;
+  cursor: pointer;
+  accent-color: var(--accent);
+}
+/* 硬错误（超预算/缺依赖/互斥） */
+.deploy-errors {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--danger, #c2544d);
+}
+/* 软提醒 */
+.deploy-warnings {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--warn, #b8860b);
+}
+/* 多方案：选择器与命名行 */
+.deploy-scheme-select {
+  max-width: 220px;
+  font-size: 12px;
+  padding: 3px 6px;
+}
+.deploy-scheme-naming {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 8px 10px;
+  border-radius: var(--r-sm);
+  border: 1px dashed var(--line-strong);
+  background: var(--surface-2);
+}
+.deploy-scheme-naming .input {
+  flex: 1;
+  min-width: 160px;
+}
+/* 磁盘接近上限时标红 */
+.deploy-disk-tight {
+  color: var(--danger, #c2544d);
+}
+/* 硬件卡：整行宽的项（系统 / CPU / 显卡） */
+.deploy-hw-wide {
+  grid-column: 1 / -1;
+}

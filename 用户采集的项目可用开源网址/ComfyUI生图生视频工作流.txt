@@ -1,0 +1,83 @@
+# ComfyUI（本地生图/生视频引擎）
+- 地址：https://github.com/comfyanonymous/ComfyUI
+- 用途：星巢的图像/视频生成引擎。星巢通过 `POST /prompt` + `/history` + `/upload/image` 调用它，
+  引擎工作台（`#/engines`）可一键启停 GPU(ROCm 8192)/CPU 实例，并内嵌其原生界面改工作流。
+- 许可：**GPL-3.0**
+- 接入位置：
+  - 后端：`src/server/services/comfyui.ts`（20 个内置模板 + 8 个预设）、`src/server/services/comfyTag.ts`（WD14 反推）
+  - 引擎：`src/server/services/engines/{comfy,localModels,detect,proc}.ts`、`src/server/routes/engines.ts`
+  - 前端：`src/web/pages/{Image,Video,Engines}.tsx`、`src/web/components/engines/*`
+  - 文档：`docs/modules/comfyui.md`、`docs/modules/engines.md`
+- 备注：本机装在 `G:\ComfyUI-ROCm`（GPU，AMD R9700，ROCm）与 `G:\ComfyUI-CPU`（备用）。
+  **重要**：星巢把 ComfyUI 子进程 stdout/stderr 直接写日志文件（不用 pipe），否则后端重启后
+  管道断开会让它每次采样写 stderr 时报 `[Errno 22]`（历史上表现为「每个 KSampler 都失败」）。
+
+# ComfyUI_examples（官方/社区工作流示例库）
+- 地址：https://github.com/comfyanonymous/ComfyUI_examples
+- 用途：工作流结构的参考来源（SDXL hires fix、inpaint、outpaint、ControlNet、视频等节点组合）
+- 许可：以仓库 LICENSE 为准
+- 接入位置：`src/server/services/comfyui.ts` 内置示例库 `BUILTIN_EXAMPLES`（`GET /api/media/comfy/examples`）
+- 备注：星巢模板支持占位符 `{{PROMPT}} {{NEGATIVE}} {{SEED}} {{WIDTH}} {{HEIGHT}} {{STEPS}} {{CFG}}
+  {{SAMPLER}} {{SCHEDULER}} {{DENOISE}} {{CHECKPOINT}} {{LORA}} {{LORA_STRENGTH}} {{IMAGE}} {{MASK}}
+  {{SCALE_WIDTH}} {{SCALE_HEIGHT}} {{FRAMES}} {{FPS}}`。
+
+# animagine-xl-3.1（SDXL 动漫底模）
+- 地址：https://huggingface.co/cagliostrolab/animagine-xl-3.1
+- 用途：星巢所有动漫类模板的默认 checkpoint（文生图 / img2img / 角色复刻 / 三视图 / 表情差分）
+- 许可：CreativeML Open RAIL++-M（商用需遵守该许可附件条款；本项目仅本地个人使用）
+- 接入位置：`G:\ComfyUI-ROCm\ComfyUI\models\checkpoints\animagine-xl-3.1.safetensors`（6.6GB）
+- 备注：官方 95 式设定 = 黑长直齐刘海 / 金瞳 / 蓝头花+黑发箍 / 白裙蓝结 / 白手套 / 黑过膝袜；
+  用红瞳/旗袍的旧提示词会跑偏。
+
+# il-xl-charturn-multiview（多视图/三视图 LoRA）
+- 地址：https://huggingface.co/Muapi/il-xl-charturn-merged-multi-view-turnaround-model-sheet-character-design
+- 用途：角色设定图/四视图模板 `sdxl-char-sheet-charturn`（一次排正面+侧面+背面，含真背面）
+- 许可：以模型卡为准
+- 接入位置：`G:\ComfyUI-ROCm\ComfyUI\models\loras\il-xl-charturn-multiview.safetensors`（435MB）
+- 备注：触发词 `charturn`；权重 0.85 是平衡点（过高会冲掉角色身份/发色），配合角色 LoRA 0.6。
+
+# GirlsFrontline2_SDXL_LoRA（少女前线角色 LoRA）
+- 地址：https://huggingface.co/TfiyuenLau/GirlsFrontline2_SDXL_LoRA
+- 用途：角色一致性（`sdxl-anime-lora` / 表情差分 / 三视图模板）
+- 许可：**Apache-2.0**
+- 接入位置：`G:\ComfyUI-ROCm\ComfyUI\models\loras\GirlsFrontline2_SDXL_LoRA.safetensors`（218MB）
+- 备注：触发词 `QBZ95`；权重实测 0.6 最稳（0.8 轻微、1.0 过拟合）。
+
+# controlnet-union-sdxl-1.0（SDXL ControlNet Union）
+- 地址：https://huggingface.co/xinsir/controlnet-union-sdxl-1.0
+- 用途：姿态/深度/Canny/线稿上色控制（模板 `sdxl-controlnet-union`、`sdxl-controlnet-lineart`）
+- 许可：**Apache-2.0**
+- 接入位置：`G:\ComfyUI-ROCm\ComfyUI\models\controlnet\controlnet-union-sdxl-1.0.safetensors`（2.4GB）
+- 备注：需配合核心节点 `SetUnionControlNetType` 选类型（`auto/openpose/depth/canny/lineart/...`）；
+  线稿上色用 type=`canny/lineart/anime_lineart/mlsd`、strength 0.85。
+
+# 4x-UltraSharp（超分放大模型）
+- 地址：https://huggingface.co/Kim2091/UltraSharp
+- 用途：超分模板 `sdxl-upscale`（4 倍分块放大 → 缩 0.5 输出 2 倍尺寸）
+- 许可：**CC BY-NC-SA 4.0（禁止商用）**
+- 接入位置：`G:\ComfyUI-ROCm\ComfyUI\models\upscale_models\4x-UltraSharp.safetensors`（64MB）
+- 备注：`UpscaleModelLoader → ImageUpscaleWithModel → ImageScaleBy(0.5)`；显存约 4–6GB。
+
+# Wan2.2 TI2V-5B（文生/图生视频）
+- 地址：https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged
+- 用途：本地视频生成模板 `wan22-5b-t2v` / `wan22-5b-i2v`（mp4 输出，含 CreateVideo/SaveVideo）
+- 许可：**Apache-2.0**
+- 接入位置：
+  - `models\diffusion_models\wan2.2_ti2v_5B_fp16.safetensors`（9.5GB）
+  - `models\text_encoders\umt5_xxl_fp8_e4m3fn_scaled.safetensors`（6.4GB）
+  - `models\vae\wan2.2_vae.safetensors`（1.3GB）
+- 备注：832×480 / 49 帧 / 20 步实测 **约 134 秒**出 mp4；图生视频首版 1280×704 在 ROCm 解码会
+  `hipErrorLaunchFailure`，已改 832×480 + `VAEDecodeTiled`。**32GB 内存机器跑视频时务必先关浏览器/游戏**
+  （会把空闲内存吃满）。
+
+# ComfyUI-WD14-Tagger（图像提示词反推）
+- 地址：https://github.com/pythongosssss/ComfyUI-WD14-Tagger
+- 用途：图像页「参考图→提示词」：图片 → Danbooru tag → 整理 → 本地 Qwen/Swift 润色
+- 许可：以仓库 LICENSE 为准
+- 接入位置：
+  - 节点：`G:\ComfyUI-ROCm\ComfyUI\custom_nodes\ComfyUI-WD14-Tagger`（CPU 实例也装了一份）
+  - 模型：`models\wd-v1-4-moat-tagger-v2.onnx`（311MB，hf-mirror）
+  - 后端：`src/server/services/comfyTag.ts`（`POST /api/media/tag-image`）
+  - 一键安装脚本：`scripts/install-comfy-wd14.ps1`
+- 备注：HF 官方端点在本机不可直连，`pysssss.json` 里已把 `HF_ENDPOINT` 改到 `hf-mirror.com`；
+  该配置文件**必须 UTF-8 无 BOM**，否则节点 import 失败（JSONDecodeError）。

@@ -1,0 +1,5 @@
+﻿OneDrive = "C:\Program Files\Microsoft OneDrive\OneDrive.exe" /background
+Microsoft.Lists = C:\Program Files\Microsoft OneDrive\26.212.1029.0006\OneDrive.Sync.Service.exe
+SakuraCat = "C:\Program Files\SakuraCat\com.sakuracat.app.exe" --autostart
+WallpaperEngine = "G:\SteamLibrary\steamapps\common\wallpaper_engine\wallpaper64.exe" -silent
+MicrosoftEdgeAutoLaunch_0122D5218D43D52C1E885C3F0E07D836 = "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" --no-startup-window --win-session-start

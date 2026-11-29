@@ -1,0 +1,9 @@
+StarNest 内置示例皮套（demo-avatar.glb）
+
+作者：StarNest 项目（程序化生成，非人工雕刻）
+许可：CC0 1.0 公共领域（可自由使用、修改、商用，无需署名）
+生成脚本：scripts/make-demo-avatar.mjs
+生成时间：2026-11-29T07:33:45.753Z
+
+说明：这是一个简化风格小人，带 aa(口型) / vrc.v_blink(眨眼) / Fcl_ALL_Joy(表情) 三个 morph target，
+用于验证星巢的皮套链路（加载/口型/眨眼/情绪/透明播送）。正式直播请使用你自己导入的模型。

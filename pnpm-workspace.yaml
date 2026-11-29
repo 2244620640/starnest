@@ -1,0 +1,8 @@
+# pnpm v11+：依赖构建脚本白名单（旧版 onlyBuiltDependencies 数组已被 allowBuilds 映射取代）
+# esbuild 需要 postinstall 校验/落平台二进制；electron 需要 postinstall 下载运行时；
+# electron-builder / electron-winstaller 打包 Windows 安装器时需要。
+allowBuilds:
+  esbuild: true
+  electron: true
+  electron-builder: true
+  electron-winstaller: true

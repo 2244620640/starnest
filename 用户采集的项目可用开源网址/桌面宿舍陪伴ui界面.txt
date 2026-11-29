@@ -1,0 +1,13 @@
+# fish-house（会动的小屋 / fish-house 同构主题包）
+- 地址：https://github.com/jiuchai/fish-house.git
+- 用途：宿舍页「会动的小屋」与桌面小屋壁纸窗口（`#/house`）的主题包运行时：主题包导入/导出、
+  节点图状态机、SSE 实时状态、气泡、画布编辑器。星巢按同构方式实现（`src/server/routes/house.ts`、
+  `src/web/pages/House.tsx`、`src/server/services/house*`）。
+- 许可：以仓库 LICENSE 为准（使用时请保留原作者署名；本项目仅本地个人使用）
+- 接入位置：
+  - 后端：`src/server/routes/house.ts`、`src/server/services/house/`（主题/状态机/SSE）
+  - 前端：`src/web/pages/House.tsx`、`src/web/pages/Dorm.tsx`（客厅视角）、`src/web/styles/house.css`
+  - 内置主题：`data/house/themes/`（9 个角色主题 + 官方默认视频主题）
+  - 文档：`docs/modules/house.md`、`docs/modules/house-ui.md`
+- 备注：桌面壳用独立 `wallpaper` 窗口承载 `#/house?wallpaper=1`，可当桌面壁纸/副屏陪伴；
+  SSE 断线会自动重连，气泡与状态由后端状态机推进。

@@ -1,0 +1,1962 @@
+/* ==========================================================================
+   星巢宿舍 —— 会动的小屋 + 陪伴面板 + 桌宠素材包
+   设计系统 v2「Studio」：纸白卡片 + 1px 细线 + 12px 圆角 + 克制阴影
+   只使用 styles/app.css 的 token：--bg --surface --surface-2 --surface-3
+   --ink --text --text-2 --text-3 --line --line-strong --accent --accent-soft
+   --ok --ok-soft --warn --err --r --r-sm --r-lg --shadow-sm --mono
+   ========================================================================== */
+
+.dorm-page {
+  gap: 18px;
+}
+
+/* ==========================================================================
+   一、会动的小屋（16:9 客厅场景）
+   ========================================================================== */
+
+.house-card {
+  overflow: hidden;
+}
+
+.house-scene {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  min-height: 380px;
+  overflow: hidden;
+  background: var(--surface-2);
+  user-select: none;
+  isolation: isolate;
+}
+
+/* 墙面 */
+.house-wall-bg {
+  position: absolute;
+  inset: 0 0 34% 0;
+  background: linear-gradient(180deg, var(--wall-a, #ede4d5), var(--wall-b, #e4d7c3));
+  transition: background 0.6s ease;
+}
+
+.house-wall-bg.wall-dusk {
+  --wall-a: #f0e6e2;
+  --wall-b: #e6d9d4;
+}
+.house-wall-bg.wall-aurora {
+  --wall-a: #e4ecea;
+  --wall-b: #d7e2e0;
+}
+.house-wall-bg.wall-sakura {
+  --wall-a: #f4e7e9;
+  --wall-b: #ecdadf;
+}
+.house-wall-bg.wall-forest {
+  --wall-a: #e6ebe1;
+  --wall-b: #dae2d3;
+}
+.house-wall-bg.wall-library {
+  --wall-a: #ede4d5;
+  --wall-b: #e2d5c1;
+}
+.house-wall-bg.wall-studio {
+  --wall-a: #eaeae7;
+  --wall-b: #dededa;
+}
+
+/* 踢脚线 / 墙裙 */
+.house-wainscot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 34%;
+  height: 7%;
+  background: linear-gradient(180deg, rgba(29, 28, 26, 0.05), rgba(29, 28, 26, 0.11));
+  border-top: 1px solid var(--line);
+}
+
+/* 地板 */
+.house-floor-bg {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 34%;
+  background: linear-gradient(180deg, #e2cfb2, #cbb18d);
+  border-top: 1px solid var(--line-strong);
+}
+
+.house-floor-bg::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: repeating-linear-gradient(90deg, rgba(29, 28, 26, 0.05) 0 1px, transparent 1px 58px);
+}
+
+.house-floor-bg.floor-oak {
+  background: linear-gradient(180deg, #e4d1b3, #cdb38e);
+}
+.house-floor-bg.floor-walnut {
+  background: linear-gradient(180deg, #d2b699, #b08a68);
+}
+.house-floor-bg.floor-marble {
+  background: linear-gradient(180deg, #f0f0ec, #deded8);
+}
+.house-floor-bg.floor-tatami {
+  background: linear-gradient(180deg, #e6dbaa, #d0c284);
+}
+.house-floor-bg.floor-carpet {
+  background: linear-gradient(180deg, #e7e0d6, #d7cdc0);
+}
+
+/* 窗户：窗外天色随相位变化 */
+.house-window {
+  position: absolute;
+  right: 6%;
+  top: 10%;
+  width: 20%;
+  height: 36%;
+  border-radius: 4px;
+  border: 5px solid var(--surface);
+  box-shadow: 0 0 0 1px var(--line-strong), 0 10px 26px -18px rgba(24, 21, 18, 0.5);
+  overflow: hidden;
+  z-index: 1;
+  background: var(--surface);
+}
+
+.house-window-sky {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #cfe7f5, #a9d0ea);
+  transition: background 0.8s ease;
+}
+
+.house-window.phase-morning .house-window-sky {
+  background: linear-gradient(180deg, #fff0d4, #ffd6a8);
+}
+.house-window.phase-day .house-window-sky {
+  background: linear-gradient(180deg, #d3e9f7, #abd2ec);
+}
+.house-window.phase-dusk .house-window-sky {
+  background: linear-gradient(180deg, #ffd9a0, #ecab86 55%, #b27c90);
+}
+.house-window.phase-night .house-window-sky {
+  background:
+    radial-gradient(2px 2px at 24% 22%, rgba(255, 255, 255, 0.9), transparent),
+    radial-gradient(1.6px 1.6px at 62% 14%, rgba(255, 255, 255, 0.7), transparent),
+    radial-gradient(1.4px 1.4px at 78% 40%, rgba(255, 255, 255, 0.6), transparent),
+    radial-gradient(1.6px 1.6px at 40% 56%, rgba(255, 255, 255, 0.5), transparent),
+    linear-gradient(180deg, #17233a, #0d1728);
+}
+
+.house-window-mullion {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, transparent 47%, rgba(255, 255, 255, 0.92) 47% 53%, transparent 53%),
+    linear-gradient(180deg, transparent 47%, rgba(255, 255, 255, 0.92) 47% 53%, transparent 53%);
+}
+
+.house-window-glow {
+  position: absolute;
+  inset: -30% -10% -10% -60%;
+  background: radial-gradient(closest-side, rgba(255, 214, 140, 0.35), transparent 72%);
+  opacity: 0;
+  transition: opacity 0.6s ease;
+  pointer-events: none;
+}
+
+.phase-night .house-window-glow,
+.phase-dusk .house-window-glow {
+  opacity: 1;
+}
+
+/* 地毯 */
+.house-rug {
+  position: absolute;
+  left: 26%;
+  bottom: 4%;
+  width: 42%;
+  height: 16%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--accent-soft), transparent 78%);
+  border: 1px dashed var(--line-strong);
+  z-index: 0;
+}
+
+/* 沙发 */
+.house-sofa {
+  position: absolute;
+  left: 7%;
+  bottom: 14%;
+  width: 23%;
+  height: 17%;
+  border-radius: 10px 10px 6px 6px;
+  background: linear-gradient(180deg, #d9c4a4, #c4a982);
+  border: 1px solid rgba(29, 28, 26, 0.12);
+  box-shadow: 0 12px 22px -18px rgba(24, 21, 18, 0.55);
+  z-index: 1;
+}
+
+.house-sofa::before {
+  content: '';
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  top: 8%;
+  height: 46%;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #ecdbc0, #ddc7a6);
+  border: 1px solid rgba(29, 28, 26, 0.1);
+}
+
+.house-sofa-cushion {
+  position: absolute;
+  left: 12%;
+  bottom: 14%;
+  width: 24%;
+  height: 30%;
+  border-radius: 7px;
+  background: var(--accent-soft);
+  border: 1px solid rgba(180, 83, 47, 0.22);
+}
+
+.house-sofa-arm {
+  position: absolute;
+  right: 5%;
+  bottom: 10%;
+  width: 9%;
+  height: 52%;
+  border-radius: 6px;
+  background: #c9ae86;
+}
+
+/* 书架 */
+.house-shelf {
+  position: absolute;
+  left: 55%;
+  bottom: 38%;
+  width: 11%;
+  height: 27%;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #cdb595, #b99d78);
+  border: 1px solid rgba(29, 28, 26, 0.14);
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-end;
+  gap: 2px;
+  padding: 5% 8%;
+}
+
+.house-shelf::before,
+.house-shelf::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: rgba(29, 28, 26, 0.18);
+}
+.house-shelf::before {
+  top: 34%;
+}
+.house-shelf::after {
+  top: 66%;
+}
+
+.house-shelf-book {
+  width: 16%;
+  height: 26%;
+  border-radius: 1px;
+}
+.house-shelf-book.b1 {
+  background: #b4532f;
+  height: 30%;
+}
+.house-shelf-book.b2 {
+  background: #6f7a5a;
+  height: 24%;
+}
+.house-shelf-book.b3 {
+  background: #8b7b6b;
+  height: 28%;
+}
+.house-shelf-book.b4 {
+  background: #4d5a6b;
+  height: 22%;
+}
+
+/* 书桌 + 台灯 */
+.house-desk {
+  position: absolute;
+  left: 66%;
+  bottom: 30%;
+  width: 19%;
+  height: 12%;
+  z-index: 1;
+}
+
+.house-desk-top {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 22%;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #d8c1a0, #c6ab87);
+  border: 1px solid rgba(29, 28, 26, 0.16);
+}
+
+.house-desk-leg {
+  position: absolute;
+  top: 22%;
+  width: 6%;
+  height: 78%;
+  background: #bfa581;
+}
+.house-desk-leg.l {
+  left: 7%;
+}
+.house-desk-leg.r {
+  right: 7%;
+}
+
+.house-desk-lamp {
+  position: absolute;
+  right: 14%;
+  bottom: 18%;
+  width: 10%;
+  height: 22%;
+  border-radius: 3px;
+  background: #b9a081;
+}
+
+.house-desk-lamp.on {
+  background: radial-gradient(circle at 50% 20%, #ffd68c, #e3b168);
+  box-shadow: 0 0 22px 6px rgba(255, 199, 110, 0.35);
+}
+
+/* 夜晚灯光氛围 */
+.house-lamp-glow {
+  position: absolute;
+  right: 4%;
+  bottom: 18%;
+  width: 46%;
+  height: 62%;
+  background: radial-gradient(closest-side, rgba(255, 202, 122, 0.3), transparent 76%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.8s ease;
+  z-index: 1;
+}
+
+.phase-night .house-lamp-glow {
+  opacity: 1;
+}
+
+.phase-night .house-scene::before,
+.house-scene.phase-night::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(20, 24, 38, 0.16), rgba(14, 18, 30, 0.3));
+}
+
+.phase-dusk .house-scene::before,
+.house-scene.phase-dusk::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 176, 120, 0.12), rgba(120, 80, 90, 0.12));
+}
+
+/* 猫 */
+.house-cat {
+  position: absolute;
+  left: 34%;
+  bottom: 12%;
+  font-size: 22px;
+  z-index: 1;
+  filter: drop-shadow(0 6px 8px rgba(24, 21, 18, 0.2));
+  animation: houseCat 5s ease-in-out infinite;
+}
+
+@keyframes houseCat {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-2px) rotate(-2deg);
+  }
+}
+
+/* 摆件 */
+.house-deco {
+  position: absolute;
+  z-index: 1;
+  font-size: 22px;
+  filter: drop-shadow(0 5px 7px rgba(24, 21, 18, 0.18));
+  pointer-events: none;
+}
+
+.house-deco.slot-a {
+  right: 9%;
+  bottom: 38%;
+}
+.house-deco.slot-b {
+  right: 22%;
+  bottom: 42%;
+}
+.house-deco.slot-c {
+  left: 44%;
+  bottom: 28%;
+}
+.house-deco.slot-d {
+  left: 3%;
+  bottom: 24%;
+}
+.house-deco.slot-e {
+  left: 66%;
+  bottom: 46%;
+}
+.house-deco.slot-f {
+  right: 30%;
+  bottom: 14%;
+}
+
+/* 场景里的角色 */
+.house-char {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  transition: left 0.9s cubic-bezier(0.22, 1, 0.36, 1), top 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+}
+
+.house-char-body {
+  position: relative;
+  border: none;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  pointer-events: auto;
+  transform: scale(var(--spot-scale, 1));
+  transform-origin: 50% 100%;
+  transition: transform 0.2s ease, filter 0.2s ease;
+  display: grid;
+  justify-items: center;
+}
+
+.house-char-body:hover {
+  filter: brightness(1.03);
+}
+
+.house-char.selected .house-char-body {
+  filter: drop-shadow(0 0 0.5px var(--accent));
+}
+
+.house-char.selected .house-char-figure {
+  outline: none;
+}
+
+.house-char.selected::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -8px;
+  width: 7px;
+  height: 7px;
+  margin-left: -3.5px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.house-char-figure {
+  display: block;
+  line-height: 0;
+}
+
+.house-char-figure.facing-left {
+  transform: scaleX(-1);
+}
+
+.house-char.is-walking .house-char-figure {
+  animation: houseWalk 0.55s ease-in-out infinite;
+}
+
+@keyframes houseWalk {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -3px;
+  }
+}
+
+.house-char.asleep .house-char-figure {
+  opacity: 0.85;
+}
+
+.house-char-shadow {
+  position: absolute;
+  bottom: -4px;
+  left: 50%;
+  width: 58%;
+  height: 9px;
+  margin-left: -29%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(24, 21, 18, 0.22), transparent 76%);
+  z-index: -1;
+}
+
+.house-char-name {
+  margin-top: 2px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 10.5px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* 角色气泡 */
+.house-bubble {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 6px);
+  transform: translateX(-50%);
+  max-width: 190px;
+  padding: 6px 10px;
+  border-radius: 10px 10px 10px 3px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.5;
+  box-shadow: var(--shadow-sm);
+  white-space: normal;
+  animation: bubbleIn 0.22s ease;
+  z-index: 5;
+}
+
+@keyframes bubbleIn {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(4px);
+  }
+}
+
+/* 点击角色的小菜单 */
+.house-menu {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 10px);
+  transform: translateX(-50%);
+  display: grid;
+  gap: 2px;
+  min-width: 112px;
+  padding: 5px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  z-index: 8;
+  pointer-events: auto;
+  animation: bubbleIn 0.18s ease;
+}
+
+.house-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 8px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--text-2);
+  font-size: 12px;
+  cursor: pointer;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.house-menu-item:hover {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+/* 场景标题 / 空态 */
+.house-caption {
+  position: absolute;
+  left: 16px;
+  top: 14px;
+  z-index: 6;
+  display: grid;
+  gap: 1px;
+  pointer-events: none;
+}
+
+.house-caption-title {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--text-2);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 2px 9px;
+}
+
+.house-caption-hint {
+  font-size: 10.5px;
+  color: var(--text-3);
+  padding-left: 3px;
+}
+
+.house-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--text-3);
+  font-size: 12.5px;
+  z-index: 6;
+}
+
+/* 控制条 */
+.house-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.house-toolbar-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.house-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.house-toolbar-text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.house-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 4px;
+}
+
+/* 布置客厅 */
+.house-swatch-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.house-swatch {
+  display: grid;
+  gap: 5px;
+  justify-items: center;
+  width: 74px;
+  padding: 6px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 11px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.house-swatch:hover {
+  border-color: var(--line-strong);
+}
+
+.house-swatch.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.house-swatch-color {
+  width: 100%;
+  height: 30px;
+  border-radius: 5px;
+  border: 1px solid var(--line);
+}
+
+.house-swatch-color.wall-dusk {
+  background: linear-gradient(180deg, #f0e6e2, #e6d9d4);
+}
+.house-swatch-color.wall-aurora {
+  background: linear-gradient(180deg, #e4ecea, #d7e2e0);
+}
+.house-swatch-color.wall-sakura {
+  background: linear-gradient(180deg, #f4e7e9, #ecdadf);
+}
+.house-swatch-color.wall-forest {
+  background: linear-gradient(180deg, #e6ebe1, #dae2d3);
+}
+.house-swatch-color.wall-library {
+  background: linear-gradient(180deg, #ede4d5, #e2d5c1);
+}
+.house-swatch-color.wall-studio {
+  background: linear-gradient(180deg, #eaeae7, #dededa);
+}
+
+/* ==========================================================================
+   二、名册 + 陪伴面板
+   ========================================================================== */
+
+.dorm-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(340px, 392px);
+  gap: 18px;
+  align-items: start;
+}
+
+.dorm-roster-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(158px, 1fr));
+  gap: 12px;
+}
+
+.dormmate {
+  display: grid;
+  gap: 7px;
+  padding: 10px;
+  border-radius: var(--r);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+  min-width: 0;
+}
+
+.dormmate:hover {
+  transform: translateY(-2px);
+  border-color: var(--line-strong);
+}
+
+.dormmate.active {
+  border-color: var(--line-strong);
+  background: var(--accent-soft);
+}
+
+.dormmate-portrait {
+  position: relative;
+  border-radius: var(--r-sm);
+  overflow: hidden;
+  aspect-ratio: 1;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  display: grid;
+  place-items: center;
+}
+
+.dormmate-avatar {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+.dormmate-chibi {
+  width: 100%;
+  height: 100%;
+}
+
+.dormmate-chibi svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.dormmate-status {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  background: var(--surface);
+  backdrop-filter: blur(4px);
+}
+
+.dormmate-head {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  min-width: 0;
+}
+
+.dormmate-name {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dormmate-nick {
+  min-width: 0;
+  font-size: 10.5px;
+  color: var(--text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dormmate-title {
+  font-size: 11px;
+  color: var(--text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dormmate-mood-line {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 右侧陪伴面板 */
+.dorm-detail-col {
+  position: sticky;
+  top: 6px;
+  display: grid;
+  gap: 14px;
+}
+
+.dorm-detail {
+  display: grid;
+  gap: 12px;
+}
+
+.dorm-detail-head {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.dorm-detail-portrait {
+  flex: none;
+  width: 104px;
+  height: 104px;
+  border-radius: var(--r-sm);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  display: grid;
+  place-items: center;
+}
+
+.dorm-detail-portrait .dorm-portrait-chibi,
+.dorm-detail-portrait .dorm-portrait-sprite {
+  width: 100% !important;
+}
+
+.dorm-detail-id {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.dorm-detail-name {
+  font-size: 17px;
+  letter-spacing: -0.02em;
+}
+
+.dorm-detail-bio {
+  margin-top: 2px;
+  font-size: 11.5px;
+  line-height: 1.65;
+  color: var(--text-2);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.dorm-detail-note {
+  margin-top: 4px;
+  padding: 5px 8px;
+  border-radius: var(--r-sm);
+  border: 1px dashed var(--line-strong);
+  background: var(--surface-2);
+  font-size: 11.5px;
+  color: var(--text-2);
+}
+
+.dorm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+/* 回忆横滑 */
+.dorm-memories {
+  display: grid;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.dorm-section-label {
+  font-size: 11px;
+  color: var(--text-3);
+}
+
+.dorm-memory-strip {
+  display: flex;
+  gap: 7px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scroll-snap-type: x proximity;
+}
+
+.dorm-memory {
+  flex: none;
+  display: grid;
+  gap: 2px;
+  width: 148px;
+  padding: 7px 9px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  scroll-snap-align: start;
+}
+
+.dorm-memory-text {
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: var(--text-2);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.dorm-memory-time {
+  white-space: nowrap;
+}
+
+/* 聊天窗 */
+.dorm-chat {
+  display: grid;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.dorm-chat-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+}
+
+.dorm-chat-clear {
+  border: 1px solid var(--line);
+  background: none;
+  color: var(--text-3);
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.dorm-chat-clear:hover {
+  color: var(--text);
+  border-color: var(--line-strong);
+}
+
+.dorm-chat-log {
+  display: grid;
+  gap: 7px;
+  align-content: start;
+  max-height: 236px;
+  min-height: 92px;
+  overflow-y: auto;
+  padding: 9px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  scroll-behavior: smooth;
+}
+
+.dorm-chat-empty {
+  padding: 14px 6px;
+  text-align: center;
+  font-size: 11.5px;
+  line-height: 1.7;
+  color: var(--text-3);
+}
+
+.dorm-bubble {
+  max-width: 90%;
+  padding: 7px 10px;
+  border-radius: 10px;
+  font-size: 12px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.dorm-bubble.assistant {
+  justify-self: start;
+  border: 1px solid var(--line);
+  border-bottom-left-radius: 3px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.dorm-bubble.user {
+  justify-self: end;
+  border: 1px solid var(--line);
+  border-bottom-right-radius: 3px;
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.dorm-bubble.error {
+  border-color: var(--err);
+  color: var(--err);
+}
+
+.dorm-chat-input {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.dorm-chat-textarea {
+  flex: 1;
+  min-height: 56px;
+  max-height: 120px;
+  padding: 8px 10px;
+  font-size: 12px;
+  resize: none;
+}
+
+.dorm-chat-hint {
+  line-height: 1.5;
+}
+
+.dorm-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 42px;
+  color: var(--text-3);
+  font-size: 13px;
+}
+
+/* ==========================================================================
+   三、桌宠素材包面板
+   ========================================================================== */
+
+.pet-pack-panel {
+  display: grid;
+  gap: 13px;
+}
+
+.pet-license {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+}
+
+.pet-license-text {
+  display: grid;
+  gap: 2px;
+  font-size: 11.5px;
+  line-height: 1.66;
+  color: var(--text-2);
+}
+
+.pet-license-text strong {
+  font-size: 12px;
+  color: var(--text);
+}
+
+.pet-license-text a {
+  color: var(--accent);
+}
+
+.pet-command-hint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 11px;
+  border-radius: var(--r-sm);
+  border: 1px dashed var(--line-strong);
+  background: var(--surface-2);
+  font-size: 11.5px;
+  color: var(--text-2);
+  word-break: break-word;
+}
+
+.pet-command-hint.is-error {
+  border-style: solid;
+  border-color: var(--err);
+  color: var(--err);
+}
+
+.pet-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--text-3);
+  min-width: 0;
+}
+
+.pet-status-log {
+  max-width: 52%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--text-3);
+}
+
+.pet-empty {
+  display: grid;
+  gap: 10px;
+}
+
+.pet-empty-cmd {
+  margin: 0;
+  text-align: center;
+  font-size: 11.5px;
+  line-height: 1.7;
+  color: var(--text-3);
+}
+
+.pet-target-bar {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.pet-target-bar .field {
+  min-width: 170px;
+}
+
+.pet-panel-grid {
+  display: grid;
+  grid-template-columns: minmax(230px, 286px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.pet-preview {
+  display: grid;
+  gap: 9px;
+  padding: 12px;
+  border-radius: var(--r);
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+}
+
+.pet-preview-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 150px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.pet-preview-warn {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  text-align: center;
+  font-size: 10.5px;
+  color: var(--err);
+}
+
+.pet-preview-name {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.pet-preview-meta {
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--text-3);
+}
+
+.pet-pack-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+  gap: 10px;
+}
+
+.pet-pack {
+  display: grid;
+  gap: 7px;
+  padding: 9px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+  min-width: 0;
+}
+
+.pet-pack:hover {
+  border-color: var(--line-strong);
+  transform: translateY(-1px);
+}
+
+.pet-pack.selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.pet-pack-thumb {
+  aspect-ratio: 1;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  display: grid;
+  place-items: center;
+}
+
+.pet-pack-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.pet-pack-name {
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pet-pack-meta {
+  font-size: 10.5px;
+  color: var(--text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pet-pack-badges {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.pet-notices {
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+
+.pet-notices summary {
+  cursor: pointer;
+}
+
+.pet-notices summary:hover {
+  color: var(--text-2);
+}
+
+.pet-notices ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+  line-height: 1.65;
+}
+
+/* 素材包面板里的 kbd / code 复用 app.css 的 .kbd；这里补一个轻量 code 样式 */
+.house-toolbar code,
+.pet-panel-grid code {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--surface-3);
+}
+
+/* ==========================================================================
+   四、深色模式回归
+   ========================================================================== */
+
+[data-theme='midnight'] .house-wall-bg.wall-dusk {
+  --wall-a: #2c2523;
+  --wall-b: #231e1c;
+}
+[data-theme='midnight'] .house-wall-bg.wall-aurora {
+  --wall-a: #202a29;
+  --wall-b: #1a2322;
+}
+[data-theme='midnight'] .house-wall-bg.wall-sakura {
+  --wall-a: #2c2225;
+  --wall-b: #241b1e;
+}
+[data-theme='midnight'] .house-wall-bg.wall-forest {
+  --wall-a: #232b22;
+  --wall-b: #1b231c;
+}
+[data-theme='midnight'] .house-wall-bg.wall-library {
+  --wall-a: #2c2720;
+  --wall-b: #231f19;
+}
+[data-theme='midnight'] .house-wall-bg.wall-studio {
+  --wall-a: #272725;
+  --wall-b: #1f1f1e;
+}
+
+[data-theme='midnight'] .house-floor-bg.floor-oak {
+  background: linear-gradient(180deg, #4a3d2d, #3a2f22);
+}
+[data-theme='midnight'] .house-floor-bg.floor-walnut {
+  background: linear-gradient(180deg, #40311f, #322616);
+}
+[data-theme='midnight'] .house-floor-bg.floor-marble {
+  background: linear-gradient(180deg, #34343a, #2a2a2f);
+}
+[data-theme='midnight'] .house-floor-bg.floor-tatami {
+  background: linear-gradient(180deg, #45412e, #37331f);
+}
+[data-theme='midnight'] .house-floor-bg.floor-carpet {
+  background: linear-gradient(180deg, #3b3733, #302c28);
+}
+
+[data-theme='midnight'] .house-sofa {
+  background: linear-gradient(180deg, #4a4034, #3b332a);
+}
+[data-theme='midnight'] .house-sofa::before {
+  background: linear-gradient(180deg, #574b3d, #4a3f33);
+}
+[data-theme='midnight'] .house-shelf {
+  background: linear-gradient(180deg, #463b2d, #3a3025);
+}
+[data-theme='midnight'] .house-desk-top {
+  background: linear-gradient(180deg, #4a4033, #3f362b);
+}
+[data-theme='midnight'] .house-wainscot {
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.16), rgba(0, 0, 0, 0.3));
+}
+
+/* ==========================================================================
+   五、响应式
+   ========================================================================== */
+
+@media (max-width: 1320px) {
+  .dorm-main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dorm-detail-col {
+    position: static;
+  }
+}
+
+@media (max-width: 1080px) {
+  .pet-panel-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .house-scene {
+    min-height: 340px;
+  }
+}
+
+@media (max-width: 820px) {
+  .house-scene {
+    min-height: 300px;
+    aspect-ratio: auto;
+  }
+  .house-char-name {
+    display: none;
+  }
+  .dorm-roster-grid {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  }
+  .house-toolbar-text {
+    display: none;
+  }
+}
+
+@media (max-width: 620px) {
+  .house-deco,
+  .house-cat {
+    display: none;
+  }
+  .dorm-actions .btn {
+    flex: 1;
+  }
+}
+
+/* ==========================================================================
+   QA 整改：小屋卡片头 + 收起/展开（QA-VIS-01）、主题横滑提示、
+   回忆「展开全部 / 删除单条」
+   ========================================================================== */
+
+.dorm-house-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.dorm-house-head-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  font-size: 13px;
+}
+
+.dorm-house-head-title strong {
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.dorm-house-head-title .tiny {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dorm-house-head-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.dorm-house-stage-wrap {
+  position: relative;
+}
+
+.dorm-house-collapsed-hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 22px 14px 10px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  background: linear-gradient(180deg, transparent, rgba(10, 12, 18, 0.58));
+  color: #fff;
+  font-size: 11.5px;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.65);
+  pointer-events: none;
+}
+
+/* 收起态：保留 16:9 画幅，但可视高度压到 260px（超出部分裁掉，视频继续播放） */
+.dorm-house-card.is-collapsed .dorm-house-stage .house-stage-frame {
+  aspect-ratio: auto;
+  height: 260px;
+}
+
+.dorm-house-card.is-collapsed .dorm-house-stage-wrap {
+  height: 260px;
+  overflow: hidden;
+}
+
+.dorm-house-card.is-collapsed .dorm-house-stage {
+  height: 260px;
+}
+
+/* 主题卡横滑提示：桌面不显示，窄屏才出现 */
+.dorm-theme-scroll-hint {
+  display: none;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+
+.dorm-house-themes .house-theme-grid {
+  scroll-snap-type: x proximity;
+}
+
+.dorm-house-themes .house-theme-grid > * {
+  scroll-snap-align: start;
+}
+
+/* 回忆：展开全部 / 删除单条 */
+.dorm-memories-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dorm-link {
+  border: none;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  font-size: 11.5px;
+  color: var(--accent);
+}
+
+.dorm-link:hover {
+  text-decoration: underline;
+}
+
+.dorm-memory {
+  position: relative;
+  padding-right: 22px;
+}
+
+.dorm-memory-del {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 17px;
+  height: 17px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text-3);
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.dorm-memory:hover .dorm-memory-del,
+.dorm-memory-del:focus-visible {
+  opacity: 1;
+}
+
+.dorm-memory-del:hover {
+  color: var(--err);
+  border-color: var(--err);
+}
+
+.dorm-memory-strip.is-expanded {
+  flex-wrap: wrap;
+  overflow-x: visible;
+}
+
+.dorm-memory-strip.is-expanded .dorm-memory {
+  flex: 1 1 148px;
+}
+
+@media (max-width: 960px) {
+  .dorm-theme-scroll-hint {
+    display: inline-flex;
+  }
+
+  .dorm-house-themes .house-theme-grid {
+    padding-bottom: 8px;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 10px, #000 calc(100% - 22px), transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0, #000 10px, #000 calc(100% - 22px), transparent 100%);
+  }
+}
+
+@media (max-width: 720px) {
+  .dorm-house-head {
+    align-items: flex-start;
+  }
+
+  .dorm-house-head-actions {
+    width: 100%;
+    margin-left: 0;
+    justify-content: flex-end;
+  }
+
+  .dorm-house-card.is-collapsed .dorm-house-stage .house-stage-frame,
+  .dorm-house-card.is-collapsed .dorm-house-stage {
+    height: 200px;
+  }
+
+  .dorm-house-card.is-collapsed .dorm-house-stage-wrap {
+    height: 200px;
+  }
+}
+
+/* ==========================================================================
+   轮 6：小屋省电占位 + QA P3 修正（工具条对比度 / 900px 气泡与工具条余量）
+   ========================================================================== */
+
+/* 收起 / 不可见 / 离屏时的省电占位（HouseStage 被卸载，视频与 rAF 停止） */
+.dorm-house-paused {
+  display: grid;
+  place-content: center;
+  gap: 6px;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  padding: 24px;
+  border: none;
+  background:
+    radial-gradient(520px 260px at 50% 20%, var(--accent-soft), transparent 70%),
+    linear-gradient(160deg, var(--surface-2), var(--surface-3));
+  color: var(--text-3);
+  text-align: center;
+  cursor: default;
+}
+
+.dorm-house-paused.is-collapsed {
+  height: 260px;
+  aspect-ratio: auto;
+  cursor: pointer;
+}
+
+.dorm-house-paused-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.dorm-house-paused-sub {
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+
+/* QA-3DH-04：宿舍页内的小屋工具条，默认不透明度 0.6 → 0.85 */
+.dorm-house-card .house-tools {
+  opacity: 0.85;
+}
+
+.dorm-house-card .house-tools:hover,
+.dorm-house-card .house-tools:focus-within {
+  opacity: 1;
+}
+
+.dorm-house-card .house-tools-name {
+  color: var(--text-2);
+}
+
+/* QA-3DH-10：≤940px 给气泡与工具条留出余量，避免长气泡贴到工具条 */
+@media (max-width: 940px) {
+  .dorm-house-card .house-bubble {
+    bottom: 66px;
+    max-width: min(72%, 420px);
+    font-size: 12px;
+  }
+
+  .dorm-house-card .house-tools {
+    right: 10px;
+    bottom: 8px;
+  }
+
+  .dorm-house-card .house-tools-name {
+    max-width: 96px;
+  }
+
+  .dorm-house-card .house-sound-hint {
+    top: 10px;
+    right: 10px;
+  }
+
+  .dorm-house-paused.is-collapsed {
+    height: 200px;
+  }
+}
+
+/* ==========================================================================
+   轮 7：今日小屋卡片（主题缩略图 + 最近气泡 + 保存此刻 + 室友互动入口）
+   ========================================================================== */
+
+.dorm-today-body {
+  display: grid;
+  grid-template-columns: 168px minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.dorm-today-thumb {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  overflow: hidden;
+  background: var(--surface-2);
+  cursor: pointer;
+}
+
+.dorm-today-thumb img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+.dorm-today-thumb-fallback {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  font-size: 26px;
+}
+
+.dorm-today-thumb-label {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 6px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(20, 20, 18, 0.62);
+  color: #fff;
+  font-size: 10.5px;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dorm-today-main {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.dorm-today-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.dorm-today-bubbles {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 5px;
+}
+
+.dorm-today-bubbles li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+.dorm-today-speaker {
+  flex: none;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.dorm-today-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  .dorm-today-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dorm-today-thumb {
+    max-width: 280px;
+  }
+}
+
+/* ==========================================================================
+   轮 8：桌宠避让安全区 + 回忆类型筛选 + 冷却倒计时 + 小屋时刻截图
+   ========================================================================== */
+
+/* 主内容区底部安全 padding：桌宠浮层（右下角）不再压住主题卡/名册操作按钮（≥96px） */
+.dorm-page {
+  padding-bottom: 96px;
+}
+
+@media (max-width: 940px) {
+  .dorm-page {
+    padding-bottom: 112px;
+  }
+}
+
+/* 回忆类型筛选 */
+.dorm-memory-filters {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 2px 0 6px;
+}
+
+.dorm-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text-3);
+  font-size: 11px;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.dorm-filter:hover {
+  color: var(--text-2);
+  border-color: var(--line-strong);
+}
+
+.dorm-filter.active {
+  color: var(--text);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.dorm-filter-count {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.75;
+}
+
+/* 回忆条目前的小类型标签 */
+.dorm-memory-type {
+  justify-self: start;
+  padding: 0 5px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  font-size: 9.5px;
+  line-height: 1.5;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+
+.dorm-memory-type.type-chat {
+  border-color: var(--line);
+}
+
+.dorm-memory-type.type-housemate {
+  border-color: var(--ok);
+  color: var(--ok);
+}
+
+.dorm-memory-type.type-moment {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.dorm-memory-type.type-random {
+  border-color: var(--warn);
+  color: var(--warn);
+}
+
+/* ==========================================================================
+   轮 9：保存此刻真实截图（缩略图 + 灯箱）
+   ========================================================================== */
+
+/* 今日小屋里的最新截图缩略图 */
+.dorm-today-shot {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px 3px 4px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--text-3);
+  font-size: 10.5px;
+  cursor: pointer;
+}
+
+.dorm-today-shot img {
+  width: 26px;
+  height: 18px;
+  border-radius: 4px;
+  object-fit: cover;
+  display: block;
+}
+
+.dorm-today-shot:hover {
+  color: var(--text-2);
+  border-color: var(--accent);
+}
+
+/* 回忆条目的截图缩略图 */
+.dorm-memory-thumb {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--surface-2);
+  cursor: zoom-in;
+}
+
+.dorm-memory-thumb img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+.dorm-memory-thumb:hover {
+  border-color: var(--accent);
+}
+
+/* 灯箱大图 */
+.dorm-lightbox-img {
+  display: block;
+  width: 100%;
+  max-height: 70vh;
+  object-fit: contain;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+}

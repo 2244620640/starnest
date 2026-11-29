@@ -1,0 +1,196 @@
+{
+  "version": 1,
+  "updatedAt": "2026-11-29",
+  "notice": "本目录只收录真实存在、可核实的 AI 图生皮套/图生 3D 工作流，提供官方链接、许可证、显存需求与安装步骤。星巢不代下载权重、不镜像模型文件；是否可用取决于你的显卡、网络与许可条款。",
+  "workflows": [
+    {
+      "id": "tha4",
+      "name": "Talking Head Anime 4（原版研究代码）",
+      "kind": "image-to-vrm",
+      "url": "https://github.com/pkhungurn/talking-head-anime-4-demo",
+      "readme": "https://github.com/pkhungurn/talking-head-anime-4-demo/blob/main/README.md",
+      "comfyNode": null,
+      "license": "开源（pkhungurn 仓库；模型与素材见其 README 说明）",
+      "requirements": "Python 3.10.11 + CUDA（Blackwell 需 cu128）+ 较强 N 卡；原版需用 distiller_ui 训练 student 模型（约 30 小时）。RTX 5080 可训，但日常开播建议直接用 EasyVtuber 的预置 ONNX",
+      "vram": "N 卡 12GB+（原版未优化，非实时）",
+      "status": "needs-install",
+      "steps": [
+        "安装 Python 3.10.11 与 CUDA Toolkit",
+        "下载仓库自带 base 模型（data/tha4/*.pt）",
+        "用 distiller_ui 生成配置 → distill 训练 student（数小时~数十小时）",
+        "用 character_model_mediapipe_puppeteer / ifacialmocap_puppeteer 驱动"
+      ],
+      "note": "THA4 的学术原版，质量最好但**不能实时、要训练**；日常开播用 EasyVtuber + ezvtuber-rt 的预置 ONNX 更实际。"
+    },
+    {
+      "id": "ezvtuber-rt",
+      "name": "ezvtuber-rt（ONNX 核心库，DirectML/TensorRT）",
+      "kind": "image-to-mesh",
+      "url": "https://github.com/zpeng11/ezvtuber-rt",
+      "readme": "https://github.com/zpeng11/ezvtuber-rt/blob/main/INSTALL.md",
+      "comfyNode": null,
+      "license": "开源（见仓库 LICENSE）",
+      "requirements": "Python 3.10；N 卡（含 RTX 50 系）走 onnxruntime-gpu + TensorRT（Blackwell 需 CUDA 12.8 运行时 + TensorRT 10.x，cu128）；A/I 卡走 onnxruntime-directml（功能可用但较慢）。模型包 1.53GB（release 0.0.1）",
+      "vram": "N 卡 5080 笔记本（16GB）充足：THA3 分离式 fp16 + RIFE 插帧约 2–4GB；本机 A 卡(R9700) 用 DirectML 仅作功能验证",
+      "status": "needs-install",
+      "steps": [
+        "pip install onnxruntime-directml（A/I 卡）或 onnxruntime-gpu + TensorRT（N 卡）",
+        "下载模型包解压，调用 init_model_path(<模型目录>)",
+        "from ezvtb_rt import CoreDML; core = CoreDML(tha_model_version=\"v4\")",
+        "frame = core.inference([pose]) → RGBA 帧，可推给 Spout2/OBS"
+      ],
+      "note": "把 THA3/THA4、RIFE 插帧、waifu2x/Real-ESRGAN 超分全部静态化成 ONNX，去掉 PyTorch 依赖。**目标机是 RTX 5080 笔记本**：务必走 TensorRT 路径（cu128 + TRT 10.x），DirectML 只是 A 卡开发机的验证手段。 已验证：本机 A 卡 DirectML 下 THA3 fp16 单帧 3–11ms、初始化 862ms（scripts/tha3-onnx-test.py --sweep）；RTX 5080 走 TensorRT 预计更快。"
+    },
+    {
+      "id": "easyvtuber-tha4",
+      "name": "EasyVtuber（THA4 实时 2D 皮套，整合包）",
+      "kind": "image-to-vrm",
+      "url": "https://github.com/yuyuyzl/EasyVtuber",
+      "readme": "https://github.com/yuyuyzl/EasyVtuber/blob/main/README.md",
+      "comfyNode": null,
+      "license": "开源（EasyVtuber 仓库 LICENSE；THA4 模型见 pkhungurn 仓库，美术素材版权自负）",
+      "requirements": "Windows + Python 3.10；整合包解压即用；ONNX 模型包 1.53GB（ezvtuber-rt release）；面捕可用 iPhone(iFacialMocap) / 摄像头(MediaPipe) / 鼠标。**RTX 5080 笔记本**：装 CUDA 12.8 + TensorRT 10.x，启动器里选 TensorRT 推理",
+      "vram": "RTX 5080 笔记本 16GB 绰绰有余（THA4 fp16 + 插帧约 3–5GB）；N 卡走 TensorRT，A 卡才用 DirectML",
+      "status": "needs-install",
+      "steps": [
+        "下载整合包（或按 README 用 git 拉源码 + 装依赖）",
+        "下载 ezvtuber-rt 模型包（release 0.0.1 / 20241220.zip 1.53GB）解压到 data 或 pretrained",
+        "双击 01A.启动器.bat；选角色图（512×512 RGBA）与面捕输入",
+        "输出：Spout2（原生透明通道，推荐）或 OBS 虚拟摄像头；OBS 加「Spout2 捕获」源",
+        "（星巢侧）把输出接成「皮套窗口」或直接让 OBS 采集，语音口型由星巢 TTS 驱动面部参数"
+      ],
+      "note": "基于 pkhungurn/talking-head-anime-4（单图 → 可动 2D 皮套）+ zpeng11/ezvtuber-rt 的 ONNX 静态模型。最大的价值是：**A 卡/I 卡也能跑（DirectML）**，而且原生输出透明通道给 OBS。注意：THA4 原版需要自己训练 student 模型（约 30 小时），EasyVtuber 走的是预置 ONNX 模型（THA3/THA4 转换版）。"
+    },
+    {
+      "id": "charakuru",
+      "name": "Charakuru（单张立绘 → VRM 皮套）",
+      "kind": "image-to-vrm",
+      "url": "https://github.com/nanocle/Charakuru",
+      "readme": "https://github.com/nanocle/Charakuru/blob/main/README.ja.md",
+      "license": "开源（见仓库 LICENSE）",
+      "requirements": "本地 Python 环境 + AI agent 协作流程；产出直接是 VRM，最贴近「皮套」需求",
+      "vram": "低（多为工具链编排，重活交给你的 agent/模型）",
+      "status": "needs-install",
+      "steps": [
+        "克隆仓库",
+        "按 README 安装依赖",
+        "把角色立绘放进输入目录",
+        "跟随 AI agent 步骤生成 .vrm",
+        "导入星巢自检 + 设为默认"
+      ],
+      "note": "专门为「一张角色插画 → VRM 虚拟形象」设计的开源工具包，是当前最对口皮套的方案。"
+    },
+    {
+      "id": "charactergen",
+      "name": "CharacterGen（单图 → 3D 角色，含 VRM 渲染脚本）",
+      "kind": "image-to-vrm",
+      "url": "https://github.com/zjp-shadow/CharacterGen",
+      "readme": "https://huggingface.co/spaces/VAST-AI/CharacterGen",
+      "license": "开源（SIGGRAPH'24，见仓库 LICENSE）",
+      "requirements": "Python 3.10 + CUDA；两阶段（2D 多视角 → 3D）；仓库自带 VRM 渲染脚本（Blender/three-js）",
+      "vram": "约 12–16GB（多视角扩散 + 重建）",
+      "status": "needs-install",
+      "steps": [
+        "安装依赖与权重（2D_Stage / 3D_Stage）",
+        "输入角色立绘",
+        "生成网格",
+        "用自带 VRM 脚本导出/重定向",
+        "导入星巢"
+      ],
+      "note": "学术界最接近「立绘 → 可动角色」的方案之一；权重需从 HuggingFace 拉取（本机直连不可达）。"
+    },
+    {
+      "id": "triposr",
+      "name": "TripoSR（单图 → 3D 网格，MIT）",
+      "kind": "image-to-mesh",
+      "url": "https://github.com/VAST-AI-Research/TripoSR",
+      "comfyNode": "https://github.com/P5ina/comfyui-triposr-simple",
+      "license": "MIT（模型权重见 stabilityai/TripoSR）",
+      "requirements": "约 1GB 权重；CPU/GPU 均可；ComfyUI 有现成节点（comfyui-triposr-simple）",
+      "vram": "6–8GB 足够",
+      "status": "needs-install",
+      "steps": [
+        "克隆 comfyui-triposr-simple 到 ComfyUI/custom_nodes",
+        "python install.py",
+        "下载 model.ckpt + config.yaml 到 models/triposr/",
+        "重启 ComfyUI",
+        "图 → 网格 → 用 Blender 转 GLB/VRM"
+      ],
+      "note": "最快能跑起来的一条；产出是无表情的静态网格，需再用 Blender 加口型/表情 shape key。"
+    },
+    {
+      "id": "sf3d",
+      "name": "SF3D / Stable Fast 3D（单图 → 带 UV 网格，0.3 秒）",
+      "kind": "image-to-mesh",
+      "url": "https://github.com/Stability-AI/stable-fast-3d",
+      "paper": "https://arxiv.org/abs/2408.00653",
+      "license": "Stability AI 社区许可（商用需确认条款）",
+      "requirements": "Python + PyTorch；权重约 1–2GB；产出带 UV 与去光照 albedo",
+      "vram": "约 8GB",
+      "status": "needs-install",
+      "steps": [
+        "pip install 依赖",
+        "下载权重",
+        "单图推理得到 .glb",
+        "Blender 补口型/表情",
+        "导入星巢"
+      ],
+      "note": "速度最快（秒级）的方案；适合批量试造型，仍需后期加口型。"
+    },
+    {
+      "id": "instantmesh",
+      "name": "InstantMesh（单图 → 稀疏视角重建网格）",
+      "kind": "image-to-mesh",
+      "url": "https://github.com/TencentARC/InstantMesh",
+      "readme": "https://huggingface.co/TencentARC/InstantMesh",
+      "license": "Apache-2.0（见仓库）",
+      "requirements": "Python≥3.10 + PyTorch≥2.1 + CUDA≥12.1 + xformers；权重较大",
+      "vram": "12–16GB",
+      "status": "needs-install",
+      "steps": [
+        "按 README 建 conda 环境",
+        "下载权重",
+        "python run.py 单图推理",
+        "导出 OBJ/GLB",
+        "Blender 加工 → 星巢"
+      ],
+      "note": "质量比 TripoSR 好一档，但依赖 CUDA 12.1 与 xformers，笔记本上较吃力。"
+    },
+    {
+      "id": "hunyuan3d-2",
+      "name": "Hunyuan3D-2（腾讯开源，图/文 → 带贴图 3D）",
+      "kind": "image-to-mesh",
+      "url": "https://github.com/Tencent/Hunyuan3D-2",
+      "comfyNode": "https://github.com/kijai/ComfyUI-Hunyuan3DWrapper",
+      "readme": "https://docs.comfy.org/ja/tutorials/3d/hunyuan3D-2",
+      "license": "腾讯混元社区许可（禁止在 EU/UK/韩国使用；商用超规模需授权）",
+      "requirements": "mini 版 5GB 显存、标准版形状 6GB；完整流程（形状+贴图）更高；ComfyUI 有 repackaged 权重",
+      "vram": "5GB（mini）～16GB（完整）",
+      "status": "needs-install",
+      "steps": [
+        "装 ComfyUI-Hunyuan3DWrapper",
+        "下载 repackaged 权重到对应目录",
+        "跑示例工作流",
+        "导出 GLB",
+        "Blender 加工 → 星巢"
+      ],
+      "note": "效果最好的开源图生 3D 之一，但许可有地域限制，必须逐条确认后再用于直播。"
+    },
+    {
+      "id": "local-procedural",
+      "name": "本地程序化生成（星巢自带，离线可跑）",
+      "kind": "procedural",
+      "url": "https://github.com/2244620640/starnest",
+      "license": "CC0（生成的模型与脚本均为本项目原创）",
+      "requirements": "只需本机 Blender 4.x；**无需网络、无需权重**",
+      "vram": "0（CPU 生成）",
+      "status": "ready",
+      "steps": [
+        "node --import tsx scripts/make-avatar-variants.mjs",
+        "脚本生成多套方案到 assets/avatars/variants/",
+        "打开星巢 → 一键导入 → 自检 → 设为默认"
+      ],
+      "note": "当前唯一能在本机立刻跑通并出成品的方案；风格简单但口型/眨眼/表情齐全，适合当占位或直接使用。"
+    }
+  ]
+}

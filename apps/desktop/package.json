@@ -1,0 +1,60 @@
+{
+  "name": "starnest-desktop",
+  "productName": "StarNest",
+  "version": "0.2.0",
+  "private": true,
+  "description": "星巢 StarNest — 私人 AI 工作台（桌面版）",
+  "author": "StarNest",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "build:installer": "electron-builder --win nsis portable"
+  },
+  "devDependencies": {
+    "electron": "^38.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "com.starnest.desktop",
+    "productName": "StarNest",
+    "copyright": "Copyright © 2026 StarNest",
+    "directories": {
+      "output": "../../dist-desktop",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "loading.html",
+      "icon.png"
+    ],
+    "extraResources": [
+      { "from": "../../dist/server/server.mjs", "to": "server/server.mjs" },
+      { "from": "../../dist/web", "to": "web" },
+      { "from": "../node_modules/pdfjs-dist", "to": "server/node_modules/pdfjs-dist" },
+      { "from": "../../assets/pets", "to": "assets/pets" }
+    ],
+    "win": {
+      "target": [
+        { "target": "nsis", "arch": ["x64"] },
+        { "target": "portable", "arch": ["x64"] }
+      ],
+      "icon": "build/icon.ico",
+      "artifactName": "${productName}-${version}-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "星巢 StarNest",
+      "artifactName": "StarNest-Setup-${version}.${ext}",
+      "deleteAppDataOnUninstall": false
+    },
+    "portable": {
+      "artifactName": "StarNest-Portable-${version}.${ext}"
+    },
+    "asar": false
+  }
+}
