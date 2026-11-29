@@ -294,13 +294,25 @@ export async function observeScreen(pid = 0): Promise<ObservationResult> {
     return failure;
   }
   const ocr = await sendRequest(shot.capture.png);
+  // 过滤噪声行：标题栏文字、纯 UI 菜单词（否则模型会对着"社区中心/点数商店"尬聊）
+  const title = (shot.capture.title || '').trim();
+  const cleanLines = (ocr.lines ?? []).filter((line) => {
+    const s = line.trim();
+    if (!s) return false;
+    if (title && (s === title || title.includes(s))) return false;
+    if (/^(运行日期|游戏时间|社区中心|点数商店|讨论区|是|吗？|AUTO|自动|SKIP|读档|存档)$/.test(s)) return false;
+    // 星巢自己的窗口压上来时会截到这些文字，过滤掉（正常游玩时游戏在最上层，不会出现）
+    if (/星巢|StarNest|DeepSeek|最近：|启动于/.test(s)) return false;
+    if (/^\d{4}\/\d{1,2}\/\d{1,2}/.test(s) || /^\d{1,2}:\d{2}:\d{2}$/.test(s)) return false;
+    return true;
+  });
   const result: ObservationResult = {
     ok: ocr.ok,
     at: started,
     pid: shot.capture.pid,
     capture: shot.capture,
-    text: ocr.text ?? '',
-    lines: ocr.lines ?? [],
+    text: cleanLines.join(' '),
+    lines: cleanLines,
     ocrMs: ocr.ms ?? 0,
     totalMs: now() - started,
     ...(ocr.ok ? {} : { error: ocr.error ?? 'OCR 失败' }),

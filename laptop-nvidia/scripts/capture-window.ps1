@@ -1,8 +1,10 @@
-# StarNest window capture (ASCII only; params via env to avoid Chinese/quoting issues)
-# env: STARNEST_CAP_PID   target process id (0/空 = 前台窗口)
-#      STARNEST_CAP_OUT   output png path
-#      STARNEST_CAP_MAXW  max width (default 1280)
-# Prints one JSON line: {ok,ms,png,w,h,proc,title,pid}
+# StarNest window capture (ASCII only; params via env)
+# env: STARNEST_CAP_PID / STARNEST_CAP_OUT / STARNEST_CAP_MAXW
+# 输出: {ok,ms,png,w,h,proc,title,pid}
+#
+# 直接屏幕拷贝窗口矩形：对 SDL/DirectX 游戏最可靠（PrintWindow 常只渲染标题栏/黑屏）。
+# 局限：窗口被其它窗口遮挡时会截到遮挡物 —— 因此调用方（screenSense）会过滤掉与窗口标题相同的行，
+# 并在游戏非前台时降低判定的可信度。真·后台取帧留给后续 Windows Graphics Capture。
 $ErrorActionPreference = 'Stop'
 try { [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false } catch { }
 Add-Type -AssemblyName System.Drawing
@@ -16,14 +18,16 @@ public static class CapW {
   [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
   [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
   [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
   [DllImport("user32.dll")] public static extern bool EnumWindows(EnumProc cb, IntPtr lp);
-  [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr hdc, uint flags);
+  [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+  [DllImport("shcore.dll")] public static extern int SetProcessDpiAwareness(int value);
   public delegate bool EnumProc(IntPtr h, IntPtr lp);
   public struct RECT { public int Left, Top, Right, Bottom; }
   public static IntPtr FindByPid(uint target) {
     IntPtr found = IntPtr.Zero;
     EnumWindows((h, lp) => {
-      if (!IsWindowVisible(h)) return true;
+      if (!IsWindowVisible(h) || IsIconic(h)) return true;
       uint pid; GetWindowThreadProcessId(h, out pid);
       if (pid != target) return true;
       RECT r; GetWindowRect(h, out r);
@@ -34,6 +38,11 @@ public static class CapW {
   }
 }
 '@
+
+# 关键：先声明 DPI 感知，否则窗口坐标是"虚拟化"后的 DIP，和 CopyFromScreen 的物理像素错位
+try { [CapW]::SetProcessDpiAwareness(2) | Out-Null } catch { }
+try { [CapW]::SetProcessDPIAware() | Out-Null } catch { }
+
 $started = Get-Date
 $targetPid = 0
 try { $targetPid = [int]($env:STARNEST_CAP_PID) } catch { $targetPid = 0 }
@@ -60,38 +69,10 @@ $r = New-Object CapW+RECT
 $w = $r.Right - $r.Left; $h = $r.Bottom - $r.Top
 if ($w -le 0 -or $h -le 0) { '{"ok":false,"error":"bad rect"}'; exit 0 }
 
-# 优先 PrintWindow（PW_RENDERFULLCONTENT=2）：即使窗口被其它窗口遮挡/在后台，也能拿到它自己的画面；
-# 某些硬件加速窗口返回空白 → 统计取样点，若几乎单色就回退到屏幕拷贝（可能截到遮挡物）。
 $bmp = New-Object System.Drawing.Bitmap $w, $h
-$printed = $false
-try {
-  $g = [System.Drawing.Graphics]::FromImage($bmp)
-  $hdc = $g.GetHdc()
-  $printed = [CapW]::PrintWindow($hwnd, $hdc, 2)
-  $g.ReleaseHdc($hdc)
-  $g.Dispose()
-} catch { $printed = $false }
-
-$useFallback = (-not $printed)
-if ($printed) {
-  $samples = 0; $first = $null; $same = 0
-  for ($x = 0; $x -lt $w; $x += [Math]::Max(1, [int]($w / 12))) {
-    for ($y = 0; $y -lt $h; $y += [Math]::Max(1, [int]($h / 12))) {
-      $c = $bmp.GetPixel($x, $y).ToArgb()
-      $samples++
-      if ($null -eq $first) { $first = $c } elseif ($c -eq $first) { $same++ }
-    }
-  }
-  if ($samples -gt 0 -and ($same / $samples) -gt 0.98) { $useFallback = $true }
-}
-if ($useFallback) {
-  $bmp2 = New-Object System.Drawing.Bitmap $w, $h
-  $g2 = [System.Drawing.Graphics]::FromImage($bmp2)
-  $g2.CopyFromScreen($r.Left, $r.Top, 0, 0, (New-Object System.Drawing.Size $w, $h), [System.Drawing.CopyPixelOperation]::SourceCopy)
-  $g2.Dispose()
-  $bmp.Dispose()
-  $bmp = $bmp2
-}
+$g = [System.Drawing.Graphics]::FromImage($bmp)
+$g.CopyFromScreen($r.Left, $r.Top, 0, 0, (New-Object System.Drawing.Size $w, $h), [System.Drawing.CopyPixelOperation]::SourceCopy)
+$g.Dispose()
 
 if ($maxW -gt 0 -and $w -gt $maxW) {
   $ratio = $maxW / $w
@@ -109,5 +90,5 @@ $bmp.Save($out, [System.Drawing.Imaging.ImageFormat]::Png)
 $bmp.Dispose()
 
 $ms = [int]((Get-Date) - $started).TotalMilliseconds
-$obj = [ordered]@{ ok = $true; ms = $ms; png = $out; w = $w; h = $h; proc = $procName; title = $title; pid = [int]$winPid }
-$obj | ConvertTo-Json -Compress
+[ordered]@{ ok = $true; ms = $ms; png = $out; w = $w; h = $h; proc = $procName; title = $title; pid = [int]$winPid } |
+  ConvertTo-Json -Compress

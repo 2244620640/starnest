@@ -90,6 +90,7 @@ export default async function gameRoutes(app: FastifyInstance) {
         screenshotIntervalMs: z.number().int().min(2000).max(120000).optional(),
         visionEnabled: z.boolean().optional(),
         ocrSafe: z.boolean().optional(),
+        speakEnabled: z.boolean().optional(),
         numGpu: z.number().int().min(0).max(999).optional(),
       })
       .safeParse(req.body ?? {});
