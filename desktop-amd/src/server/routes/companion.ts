@@ -1,4 +1,5 @@
 import { fastChat } from '../services/fastChat.ts';
+import { storyChat } from '../services/story.ts';
 import { workspaceBrief } from '../services/workspaceBrief.ts';
 import { addMemory, buildMemoryBlock, buildMemoryContext, forgetMemory, listMemories, recallMemories, suggestMemoryFromText, touchMemories } from '../services/memory.ts';
 import { proactiveText } from '../services/proactive.ts';
@@ -1421,7 +1422,22 @@ export default async function companionRoutes(app: FastifyInstance) {
       const text = pickOne(pool.length ? pool : def.catchphrases) ?? catchphraseOf(roommateId);
       return { text, source: 'fallback' as const, roommateId };
     };
-      // 快线：游戏模式用本地小模型（预热后 50–90ms 整句）
+      // 剧情模式：桌宠聊天走剧情记忆（懂上下文、能推理、记住猜过什么）
+  if (parsed.data.fast) {
+    const storyOn = (() => {
+      try {
+        const row = db.prepare('SELECT value FROM kv WHERE key = ?').get('story.enabled') as { value?: string } | undefined;
+        return row?.value === 'true';
+      } catch {
+        return false;
+      }
+    })();
+    if (storyOn) {
+      const r = await storyChat(parsed.data.message);
+      if (r.ok) return { text: r.reply, source: 'story-memory', roommateId, ms: r.ms, savedGuess: r.savedGuess };
+    }
+  }
+  // 快线：游戏模式用本地小模型（预热后 50–90ms 整句）
   if (parsed.data.fast) {
     const mem = buildMemoryBlock(roommateId, parsed.data.message);
     const system =

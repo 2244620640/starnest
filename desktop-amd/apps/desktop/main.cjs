@@ -610,6 +610,41 @@ async function readSubtitles() {
   }
 }
 
+/**
+ * 剧情捕获（Ctrl+Alt+G）：截屏 → OCR → 交给剧情记忆（攒够 8 行会自动归纳出事件/角色/摘要）。
+ * 识别到重点剧情时，桌宠会冒一句评论。
+ */
+async function readStoryText() {
+  try {
+    const image = await captureScreenDataUrl();
+    const ocrRes = await fetch(baseUrl() + '/api/game/ocr', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ image }),
+    });
+    if (!ocrRes.ok) return;
+    const ocrData = await ocrRes.json();
+    const text = String(ocrData.text || '').trim();
+    if (!text) {
+      log('剧情捕获：没识别到文字');
+      return;
+    }
+    const res = await fetch(baseUrl() + '/api/story/ingest', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text, game: gameState?.title || '文本游戏' }),
+    });
+    if (!res.ok) return;
+    const data = await res.json();
+    log(`剧情捕获：新增 ${data.added} 行${data.summarized ? '，已归纳' : ''}${data.highlight ? '，重点：' + data.highlight : ''}`);
+    if (data.highlight) {
+      petWindow?.webContents?.send('pet:game-say', { line: data.highlight, game: gameState?.title || '剧情', kind: 'single' });
+    }
+  } catch (err) {
+    log('剧情捕获失败：' + String(err).slice(0, 160));
+  }
+}
+
 function setupGameHotkey() {
   const openChat = () => {
     try {
@@ -629,6 +664,8 @@ function setupGameHotkey() {
     log(ok ? '游戏热键已注册：Alt+Space → 桌宠聊天' : '游戏热键注册失败（Alt+Space 可能被占用）');
     const okRead = globalShortcut.register('Control+Alt+O', () => { void readSubtitles(); });
     log(okRead ? '字幕热键已注册：Ctrl+Alt+O → 朗读屏幕字幕' : '字幕热键注册失败（Ctrl+Alt+O 可能被占用）');
+    const okStory = globalShortcut.register('Control+Alt+G', () => { void readStoryText(); });
+    log(okStory ? '剧情热键已注册：Ctrl+Alt+G → 捕获剧情记忆' : '剧情热键注册失败（Ctrl+Alt+G 可能被占用）');
   } catch (err) {
     log('游戏热键注册异常', String(err));
   }
@@ -842,6 +879,7 @@ function updateTrayMenu() {
     { label: wallpaperWindow ? '关闭小屋壁纸窗口' : '小屋壁纸窗口', click: () => { if (wallpaperWindow) { try { wallpaperWindow.close(); } catch { /* ignore */ } } else { createWallpaperWindow(); } } },
     { label: '虚拟形象窗口（OBS 可捕获）', click: () => createAvatarWindow() },
     { label: gameModeLabel(), click: () => cycleGameOverride() },
+    { label: '剧情模式：开/关（聊天用剧情记忆）', click: async () => { try { const cur = await (await fetch(baseUrl() + '/api/story/mode')).json(); const next = !cur.enabled; await postJson('/api/story/mode', { enabled: next }); log('剧情模式：' + (next ? '开' : '关')); } catch { /* ignore */ } } },
     { label: '桌宠窗口', enabled: false },
     { type: 'separator' },
     { label: '打开数据目录', click: () => shell.openPath(DATA_DIR) },
