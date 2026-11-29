@@ -14,7 +14,29 @@
 
 > 本仓库本地开发**只做台式机部分**（`desktop-amd/`）。笔记本版与整合版代码在仓库里保留，但不在本机检出、也不在本机维护。
 
-## 1. 怎么用
+## 1. 怎么用（**默认打开桌面窗口，不是浏览器**）
+
+1. 双击 **`启动星巢.exe`**（仓库根）或桌面 **StarNest** 快捷方式。
+2. 先出现一个带日志的黑窗口（这是启动器/日志窗口，**关闭它 = 退出星巢**）。
+3. 紧接着弹出**独立的桌面窗口**（Electron，主界面 + 托盘 + 桌宠），**不会打开浏览器**。
+
+> 需要浏览器方式时：`启动星巢.exe --web`
+
+### 默认 = 桌面窗口（Electron）
+
+| 项 | 说明 |
+| --- | --- |
+| 依赖 | `node_modules/electron/dist/electron.exe`（缺了会自动提示，退回 `--web` 浏览器模式） |
+| 安装 Electron | 在版本目录执行 `node node_modules\electron\install.js`（约 110MB，可设 `ELECTRON_MIRROR` 用国内镜像） |
+| 后端 | 由 Electron 主进程自己拉起（`apps/desktop/main.cjs` → `src/server/index.ts`），端口自动选空闲 |
+| 数据/日志 | `%APPDATA%\StarNest\`（`logs/main.log`、`logs/server.log`） |
+| 前端 | 启动器会先检查 `src/web` 是否比 `dist/web` 新，需要时自动 `vite build` |
+
+### 旧行为（浏览器模式）
+
+`启动星巢.exe --web`（或 Electron 缺失时自动退回）：起后端 → 打开默认浏览器 `http://127.0.0.1:57301`。
+
+## 1.1 怎么用（浏览器模式细节）
 
 1. 双击桌面上的 **「星巢 StarNest」** 快捷方式（或 `dist-desktop\StarNest-launcher.exe`）。
 2. 出现一个带日志的窗口 → 浏览器自动打开 `http://127.0.0.1:57301`。

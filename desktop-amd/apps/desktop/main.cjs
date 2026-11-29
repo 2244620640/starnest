@@ -15,7 +15,7 @@ const petBounds = require('./petBounds.cjs');
 const isDev = !app.isPackaged;
 // 固定应用名，保证 userData 目录稳定为 %APPDATA%\StarNest（不随 package.json name 变化）
 app.setName('StarNest');
-const APP_DIR = path.join(__dirname, '..');
+const APP_DIR = path.join(__dirname, '..', '..'); // <版本目录>/apps/desktop → 版本目录（旧结构是 desktop/ 的上一级）
 const RES = process.resourcesPath;
 const DATA_DIR = app.getPath('userData');
 const LOG_DIR = path.join(DATA_DIR, 'logs');
