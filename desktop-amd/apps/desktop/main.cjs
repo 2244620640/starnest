@@ -616,11 +616,21 @@ async function readSubtitles() {
  */
 async function readStoryText() {
   try {
-    const image = await captureScreenDataUrl();
+    // 优先截「当前前台窗口」（文字游戏常在 UU远程/模拟器窗口里），失败再全屏
+    const hint = process.env.STARNEST_STORY_WINDOW || gameState?.title || '';
+    let shot = null;
+    try {
+      shot = await captureWindowDataUrl(hint);
+    } catch {
+      shot = null;
+    }
+    const image = shot ? shot.dataUrl : await captureScreenDataUrl();
+    log('剧情捕获：来源=' + (shot ? `窗口「${shot.title}」${shot.width}×${shot.height}` : '全屏'));
+    const region = shot ? [0, Math.round(shot.height * 0.06), shot.width, Math.round(shot.height * 0.9)] : undefined;
     const ocrRes = await fetch(baseUrl() + '/api/game/ocr', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ image }),
+      body: JSON.stringify({ image, region }),
     });
     if (!ocrRes.ok) return;
     const ocrData = await ocrRes.json();
@@ -632,7 +642,7 @@ async function readStoryText() {
     const res = await fetch(baseUrl() + '/api/story/ingest', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text, game: gameState?.title || '文本游戏' }),
+      body: JSON.stringify({ text, game: process.env.STARNEST_STORY_GAME || gameState?.title || '文本游戏' }),
     });
     if (!res.ok) return;
     const data = await res.json();
@@ -643,6 +653,86 @@ async function readStoryText() {
   } catch (err) {
     log('剧情捕获失败：' + String(err).slice(0, 160));
   }
+}
+
+
+/**
+ * 截指定窗口（按标题包含匹配）。文字游戏常常跑在远程/模拟器窗口里（如 UU远程），
+ * 这时全屏 OCR 会混入聊天框/桌面，必须只截那个窗口。
+ * 返回 { dataUrl, width, height, title } 或 null。
+ */
+async function captureWindowDataUrl(titleHint) {
+  const hint = String(titleHint || '').trim();
+  const size = { width: 1280, height: 720 };
+  const sources = await desktopCapturer.getSources({ types: ['window'], thumbnailSize: size });
+  if (!sources.length) return null;
+  let picked = null;
+  if (hint) {
+    const lower = hint.toLowerCase();
+    picked = sources.find((s) => String(s.name || '').toLowerCase().includes(lower));
+    if (!picked) {
+      const parts = lower.split(/[\s_\-|]+/).filter((part) => part.length >= 2);
+      picked = sources.find((s) => parts.length > 0 && parts.every((part) => String(s.name || '').toLowerCase().includes(part)));
+    }
+  }
+  if (!picked) return null;
+  const thumb = picked.thumbnail;
+  if (!thumb || thumb.isEmpty()) return null;
+  const { width, height } = thumb.getSize();
+  return { dataUrl: thumb.toDataURL(), width, height, title: String(picked.name || '') };
+}
+
+
+/* ---------------------------------------------------------------- 剧情自动捕获 */
+
+let storyWatchTimer = null;
+let storyBusy = false;
+let storyAutoOn = false;
+let storyAutoTimer = null;
+
+function storyAutoCapture() {
+  if (storyAutoTimer) return;
+  const tick = async () => {
+    if (!storyAutoOn) {
+      storyAutoTimer = null;
+      return;
+    }
+    try {
+      await readStoryText();
+    } catch {
+      /* ignore */
+    }
+    storyAutoTimer = setTimeout(tick, 12_000);
+  };
+  storyAutoTimer = setTimeout(tick, 2_000);
+}
+
+/** 每 10s 问一次剧情模式开关；开启则每 12s 自动捕获一次 */
+function startStoryWatch() {
+  if (storyWatchTimer) return;
+  storyWatchTimer = setInterval(async () => {
+    if (storyBusy) return;
+    storyBusy = true;
+    try {
+      const res = await fetch(baseUrl() + '/api/story/mode');
+      if (res.ok) {
+        const data = await res.json();
+        const on = Boolean(data.enabled);
+        if (on && !storyAutoOn) {
+          storyAutoOn = true;
+          log('剧情自动捕获：已开启（每 12s 截一次前台窗口）');
+          storyAutoCapture();
+        } else if (!on && storyAutoOn) {
+          storyAutoOn = false;
+          log('剧情自动捕获：已关闭');
+        }
+      }
+    } catch {
+      /* ignore */
+    } finally {
+      storyBusy = false;
+    }
+  }, 10_000);
 }
 
 function setupGameHotkey() {
@@ -1153,6 +1243,7 @@ if (!gotLock) {
       createTray();
       setupGameHotkey();
       startGameWatch();
+      startStoryWatch();
       // 静默自检：STARNEST_SAY_TEST=1 时，桌宠就绪后推一条测试台词（用于验证气泡显示，不发声）
       if (process.env.STARNEST_SAY_TEST) {
         const pushSay = () => {

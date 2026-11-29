@@ -70,7 +70,8 @@ function ensureTables(): void {
 }
 
 function latestSession(game: string): { id: string; game: string; chapter: string; summary: string } {
-  const row = db.prepare('SELECT * FROM story_sessions ORDER BY updated_at DESC LIMIT 1').get() as
+  // 按游戏名分档：不同作品各自一份剧情记忆（同一作品继续用同一存档）
+  const row = db.prepare('SELECT * FROM story_sessions WHERE game = ? ORDER BY updated_at DESC LIMIT 1').get(game) as
     | { id: string; game: string; chapter: string; summary: string }
     | undefined;
   if (row) return row;
