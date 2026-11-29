@@ -236,7 +236,7 @@ export async function observeGame(
           images: [base64],
         },
       ],
-      '15s',
+      '2m',
       45_000,
     );
     step1 = extractJson(raw);
@@ -248,9 +248,9 @@ export async function observeGame(
   }
 
   const game = String(step1.game ?? 'unknown').trim() || 'unknown';
-  const gameKnown = !/^(unknown|none|未知|不清楚|无法识别)$/i.test(game);
-  // 认不出游戏名也照样陪（只影响称呼，不影响局势与出话）
-  const resolvedGame = gameKnown ? game : fromTitle ?? '未知游戏';
+  const gameKnown = !/^(unknown|none|未知|不清楚|无法识别|PVP|对战)$/i.test(game);
+  // 窗口标题是最可信的游戏名来源：标题命中已知游戏时**优先于**模型猜测（模型可能把 FPS 认成原神）
+  const resolvedGame = fromTitle ?? (gameKnown ? game : '未知游戏');
   const situation: GameSituation = {
     game: resolvedGame,
     mode: String(step1.mode ?? ''),
@@ -289,6 +289,21 @@ export async function observeGame(
   }
 }
 
+/** 卸载视觉模型（游戏退出时调用，释放显存） */
+export async function unloadVisionModel(): Promise<{ ok: boolean; model: string }> {
+  const model = await pickVisionModel();
+  try {
+    await fetch(`${OLLAMA_URL}/api/generate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model, prompt: '', keep_alive: 0 }),
+    });
+    return { ok: true, model };
+  } catch {
+    return { ok: false, model };
+  }
+}
+
 export function gameCompanionConfig() {
-  return { ollamaUrl: OLLAMA_URL, visionModel: VISION_MODEL, llmModel: LLM_MODEL };
+  return { ollamaUrl: OLLAMA_URL, visionModel: VISION_MODEL, visionPreference: VISION_PREFERENCE, llmModel: LLM_MODEL };
 }

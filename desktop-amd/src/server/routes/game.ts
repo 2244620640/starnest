@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { gameStatus, setGameOverride, type GameOverride } from '../services/gameMode.ts';
-import { gameCompanionConfig, observeGame } from '../services/gameCompanion.ts';
+import { gameCompanionConfig, observeGame, unloadVisionModel } from '../services/gameCompanion.ts';
 import { ocrAvailable, ocrImage, ocrTextOf } from '../services/ocr.ts';
 
 /**
@@ -42,6 +42,9 @@ export default async function gameRoutes(app: FastifyInstance) {
   });
 
   app.get('/api/game/models', async () => gameCompanionConfig());
+
+  /** 卸载视觉模型（游戏退出时调用，释放显存） */
+  app.post('/api/game/unload', async () => unloadVisionModel());
 
   app.get('/api/game/ocr/status', async () => ocrAvailable());
 

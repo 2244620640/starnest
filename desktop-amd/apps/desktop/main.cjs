@@ -693,6 +693,7 @@ async function applyGameUi(status) {
     log('游戏模式：进入 ' + (status?.kind ?? 'single') + ' → 降载（壁纸关 / 卸 IndexTTS）');
   } else {
     stopVisionLoop();
+    postJson('/api/game/unload');
     log('游戏模式：退出 → 恢复');
   }
   try {
