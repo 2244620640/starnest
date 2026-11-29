@@ -32,7 +32,7 @@ let quitting = false;
 let restartCount = 0;
 let petVisible = true;
 /** 贴边收纳状态：edge = 吸附到的边（null = 自由摆放），tucked = 是否已经收进边内 */
-const petDock = { edge: null, tucked: false, dx: 0, dy: 0, petBox: null };
+const petDock = { edge: null, tucked: false };
 let petDockTimer = null;
 let petLeaveSince = 0;
 
@@ -130,6 +130,20 @@ async function startServer() {
   let command;
   let args;
   if (isDev) {
+    // 开发模式兜底：assets/pets 是 gitignore 的开源素材包（约 90MB），
+    // 若本地被清理掉，而用户目录里还留着（安装版复制过），自动补回来，避免桌宠退回静态 chibi。
+    try {
+      const petsDst = path.join(APP_DIR, 'assets', 'pets');
+      const petsSrc = path.join(DATA_DIR, 'assets', 'pets');
+      const dstEmpty = !fs.existsSync(petsDst) || fs.readdirSync(petsDst).length === 0;
+      if (dstEmpty && fs.existsSync(petsSrc) && fs.readdirSync(petsSrc).length > 0) {
+        fs.mkdirSync(petsDst, { recursive: true });
+        fs.cpSync(petsSrc, petsDst, { recursive: true });
+        log('桌宠素材已从用户目录补回', petsDst);
+      }
+    } catch (err) {
+      log('补回桌宠素材失败', String(err));
+    }
     command = resolveNode();
     args = ['--use-system-ca', '--import', 'tsx', 'src/server/index.ts'];
   } else {
@@ -271,8 +285,8 @@ function petWindowSize() {
  */
 function createWallpaperWindow() {
   if (wallpaperWindow) {
-    wallpaperWindow.show();
-    wallpaperWindow.focus();
+    // 不抢焦点：避免用户点托盘/快捷方式时，壁纸窗口突然跳到最前面遮住主界面
+    wallpaperWindow.showInactive();
     return wallpaperWindow;
   }
   const area = screen.getPrimaryDisplay().bounds;
@@ -298,6 +312,7 @@ function createWallpaperWindow() {
   wallpaperWindow.loadURL(`${baseUrl()}/#/house?wallpaper=1&sound=1`);
   wallpaperWindow.on('closed', () => {
     wallpaperWindow = null;
+    try { updateTrayMenu(); } catch { /* ignore */ }
   });
   wallpaperWindow.webContents.on('before-input-event', (event, input) => {
     if (input.type === 'keyDown' && input.key === 'Escape') {
@@ -392,46 +407,6 @@ function pushPetDock() {
   }
 }
 
-/** 把「桌宠在窗口内的偏移」推给渲染层（气泡与桌宠解耦：窗口贴边后桌宠继续滑） */
-function pushPetOffset() {
-  if (!petWindow || petWindow.isDestroyed()) return;
-  try {
-    petWindow.webContents.send('pet:offset', { dx: petDock.dx || 0, dy: petDock.dy || 0 });
-  } catch {
-    /* 渲染层未就绪 */
-  }
-}
-
-/** 渲染层传来的桌宠框（窗口内 CSS px）；异常时按「底部居中」兜底 */
-function normalizePetBox(raw, bounds) {
-  const width = Number(raw && raw.width);
-  const height = Number(raw && raw.height);
-  if (Number.isFinite(width) && width > 20 && Number.isFinite(height) && height > 20) {
-    return {
-      left: Math.max(0, Math.round(Number(raw.left) || 0)),
-      top: Math.max(0, Math.round(Number(raw.top) || 0)),
-      width: Math.round(width),
-      height: Math.round(height),
-    };
-  }
-  const w = Math.min(bounds.width, 160);
-  const h = Math.min(bounds.height, 160);
-  return {
-    left: Math.round((bounds.width - w) / 2),
-    top: Math.round(bounds.height - h - 8),
-    width: w,
-    height: h,
-  };
-}
-
-/** 窗口被吸附/收纳移动后，重算偏移让桌宠在屏幕上保持原地不动 */
-function rebasePetOffset(oldWin, newWin) {
-  const box = petDock.petBox;
-  if (!box) return;
-  petDock.dx = Math.round(oldWin.x + box.left + (petDock.dx || 0) - (newWin.x + box.left));
-  petDock.dy = Math.round(oldWin.y + box.top + (petDock.dy || 0) - (newWin.y + box.top));
-}
-
 function setPetBounds(next) {
   if (!petWindow || petWindow.isDestroyed()) return;
   try {
@@ -446,22 +421,6 @@ function setPetBounds(next) {
   }
 }
 
-/** 贴边时把桌宠在窗口内滑到屏幕边缘（气泡留在原位，三角跟着头顶） */
-function edgePetOffset(edge) {
-  const box = petDock.petBox;
-  if (!box || !petWindow || petWindow.isDestroyed()) return;
-  let win;
-  try {
-    win = petWindow.getBounds();
-  } catch {
-    return;
-  }
-  const offset = petBounds.edgeOffset(edge, { width: win.width, height: win.height }, box);
-  petDock.dx = offset.dx;
-  petDock.dy = offset.dy;
-  pushPetOffset();
-}
-
 /** 从收纳态滑出（贴着边完整显示） */
 function untuckPet() {
   if (!petDock.edge || !petWindow || petWindow.isDestroyed()) return;
@@ -469,7 +428,6 @@ function untuckPet() {
   const area = petWorkArea();
   petDock.tucked = false;
   setPetBounds(petBounds.untuckBounds(petWindow.getBounds(), area, petDock.edge));
-  edgePetOffset(petDock.edge);
   pushPetDock();
 }
 
@@ -542,7 +500,6 @@ function settlePetAfterDrag() {
   if (edge && snapped.height <= 380) {
     petDock.edge = edge;
     petDock.tucked = false;
-    edgePetOffset(edge);
     pushPetDock();
     setTimeout(() => {
       if (petDock.edge === edge && !petDock.tucked) tuckPet(edge);
@@ -551,9 +508,6 @@ function settlePetAfterDrag() {
   } else {
     petDock.edge = null;
     petDock.tucked = false;
-    petDock.dx = 0;
-    petDock.dy = 0;
-    pushPetOffset();
     if (petDockTimer) {
       clearInterval(petDockTimer);
       petDockTimer = null;
@@ -643,7 +597,7 @@ function updateTrayMenu() {
     { label: '打开星巢', click: () => openMain() },
     { type: 'separator' },
     { label: petVisible ? '隐藏桌宠' : '显示桌宠', click: () => togglePet() },
-    { label: '小屋壁纸窗口', click: () => createWallpaperWindow() },
+    { label: wallpaperWindow ? '关闭小屋壁纸窗口' : '小屋壁纸窗口', click: () => { if (wallpaperWindow) { try { wallpaperWindow.close(); } catch { /* ignore */ } } else { createWallpaperWindow(); } } },
     { label: '虚拟形象窗口（OBS 可捕获）', click: () => createAvatarWindow() },
     { label: '桌宠窗口', enabled: false },
     { type: 'separator' },
@@ -706,12 +660,7 @@ function setupIpc() {
         pushPetDock();
       }
       const [wx, wy] = petWindow.getPosition();
-      const bounds = petWindow.getBounds();
-      // 桌宠在窗口内的位置由渲染层给出：抓住桌宠本体拖动时，窗口贴边后桌宠还能继续滑到屏幕边
-      const petBox = normalizePetBox(point && point.pet, bounds);
-      petDock.petBox = petBox;
-      petDrag = { offsetX: x - (wx + petBox.left), offsetY: y - (wy + petBox.top), petBox };
-
+      petDrag = { offsetX: x - wx, offsetY: y - wy };
       if (petDragTimer) clearInterval(petDragTimer);
       petDragTimer = setInterval(() => {
         if (!petDrag || !petWindow || petWindow.isDestroyed()) {
@@ -720,16 +669,16 @@ function setupIpc() {
         }
         try {
           const cursor = screen.getCursorScreenPoint();
-          const win = petWindow.getBounds();
-          const target = { x: cursor.x - petDrag.offsetX, y: cursor.y - petDrag.offsetY };
-          if (!Number.isFinite(target.x) || !Number.isFinite(target.y)) return;
-          const area = petWorkArea({ x: target.x, y: target.y, width: win.width, height: win.height });
-          const res = petBounds.slidePetTo(target, area, { width: win.width, height: win.height }, petDrag.petBox);
-
-          petWindow.setPosition(res.winX, res.winY, false);
-          petDock.dx = res.dx;
-          petDock.dy = res.dy;
-          pushPetOffset();
+          const size = petWindow.getBounds();
+          const nextX = Math.trunc(cursor.x - petDrag.offsetX);
+          const nextY = Math.trunc(cursor.y - petDrag.offsetY);
+          if (!Number.isFinite(nextX) || !Number.isFinite(nextY)) return;
+          // 活动范围不超出桌面：拖拽时实时夹进当前显示器工作区
+          const clamped = petBounds.clampToWorkArea(
+            { x: nextX, y: nextY, width: size.width, height: size.height },
+            petWorkArea({ x: nextX, y: nextY, width: size.width, height: size.height }),
+          );
+          petWindow.setPosition(clamped.x, clamped.y, false);
         } catch {
           stopPetDrag();
         }
@@ -826,15 +775,6 @@ function setupIpc() {
         if (petDock.edge === 'top') next.y = area.y;
       }
       petWindow.setBounds(next);
-      if (petDock.edge && !petDock.tucked && petDock.petBox) {
-        const off = petBounds.edgeOffset(petDock.edge, { width: w, height: h }, petDock.petBox);
-        petDock.dx = off.dx;
-        petDock.dy = off.dy;
-      } else {
-        petDock.dx = 0;
-        petDock.dy = 0;
-      }
-      pushPetOffset();
       // 面板很高时退出可收纳状态，避免关掉聊天又突然吸回边上
       if (h > 380 && petDock.edge) {
         petDock.edge = null;
