@@ -65,6 +65,8 @@ declare global {
       ) => (() => void) | void;
       /** 从贴边收纳里滑出来 */
       petUntuck?: () => void;
+      /** 全局热键 Alt+Space → 打开桌宠聊天 */
+      onPetOpenChat?: (cb: () => void) => () => void;
     };
   }
 }

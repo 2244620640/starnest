@@ -5,7 +5,7 @@
  * - 透明置顶桌宠窗口（#/pet）
  * - 托盘、单实例、崩溃重启、日志
  */
-const { app, BrowserWindow, Tray, Menu, nativeImage, shell, ipcMain, screen, dialog } = require('electron');
+const { app, BrowserWindow, Tray, Menu, nativeImage, shell, ipcMain, screen, dialog, globalShortcut } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const net = require('node:net');
@@ -578,6 +578,33 @@ function createPetWindow() {
   return petWindow;
 }
 
+/**
+ * 游戏陪伴热键：Alt+Space 随时唤起桌宠聊天（不切游戏窗口、不需要开主界面）。
+ * 若桌宠隐藏则先显示，再让渲染层打开聊天面板。
+ */
+function setupGameHotkey() {
+  const openChat = () => {
+    try {
+      if (!petWindow || petWindow.isDestroyed()) {
+        togglePet(true);
+        setTimeout(() => petWindow?.webContents.send('pet:open-chat'), 600);
+        return;
+      }
+      if (!petWindow.isVisible()) petWindow.showInactive();
+      petWindow.webContents.send('pet:open-chat');
+    } catch (err) {
+      log('热键打开桌宠聊天失败', String(err));
+    }
+  };
+  try {
+    const ok = globalShortcut.register('Alt+Space', openChat);
+    log(ok ? '游戏热键已注册：Alt+Space → 桌宠聊天' : '游戏热键注册失败（Alt+Space 可能被占用）');
+  } catch (err) {
+    log('游戏热键注册异常', String(err));
+  }
+  return openChat;
+}
+
 function togglePet(force) {
   const next = force === undefined ? !petVisible : force;
   if (next) {
@@ -869,6 +896,7 @@ if (!gotLock) {
       await startServer();
       createMainWindow();
       createTray();
+      setupGameHotkey();
       setTimeout(() => {
         mainWindow?.loadURL(baseUrl());
       }, 300);
@@ -925,6 +953,7 @@ if (!gotLock) {
   });
 
   app.on('will-quit', () => {
+  try { globalShortcut.unregisterAll(); } catch { /* ignore */ }
     if (serverProcess && serverProcess.pid) {
       try {
         if (process.platform === 'win32') execFile('taskkill', ['/pid', String(serverProcess.pid), '/T', '/F'], { windowsHide: true });
