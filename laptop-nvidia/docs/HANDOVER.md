@@ -387,3 +387,35 @@ $node = Join-Path $env:USERPROFILE '.dsh\dsh-runtimes\dsh-primary-runtime\depend
   `nvidia-laptop` → `12G·16G·1 / cuda`；
   `universal`（本机 A 卡）→ `source=auto / 台式 A 卡端`，理由「检测到 amd 显卡 → 采用台式 A 卡端档案」；
   `universal + STARNEST_PROFILE=nvidia-laptop` → 强制笔记本档案。
+## 本地目录整理与语音环境状态（2026-11-30 03:0x，笔记本本机）
+
+**目录整理**：本机改用稀疏检出，只保留笔记本端（其余两版本仍在仓库）：
+
+```powershell
+git sparse-checkout list                 # -> laptop-nvidia
+git sparse-checkout disable              # 需要时恢复三版本
+git sparse-checkout add desktop-amd universal   # 临时看别的版本
+```
+
+整理后本机占用 **约 1.4GB**（原来约 18.5GB）：
+
+| 目录 | 大小 | 说明 |
+| --- | --- | --- |
+| `laptop-nvidia/` | 783MB | 源码 15MB + `dist`(web) + `dist-desktop`(exe) + `assets/pets`(93MB) |
+| `node_modules/`（仓库根） | 617MB | 三版本共用；`laptop-nvidia/node_modules` 是指向它的目录联接 |
+| `progress/` `.tmp/` `workspace/` | <1MB | 本地截图/临时产物（ignored） |
+
+**语音环境（重要）**：`laptop-nvidia/data/tts-venv`（torch cu128，6.2GB）与
+`laptop-nvidia/data/tts-engine`（IndexTTS-2 权重 + 辅助权重，11GB）在本次整理中被删，
+**用户决定先不恢复，等选定开源语音方案后再做**。当前后果：
+
+- `GET /api/tts/status` 仍报 `kokoro available=true`（脚本与模型文件在 `C:\ComfyUI\models\tts`），
+  但 `python.exe` 找不到 → **实际合成会失败**；IndexTTS-2 已正确显示不可用（缺仓库/权重）。
+- 恢复命令（按需，约 30–40 分钟）：
+  ```powershell
+  powershell -ExecutionPolicy Bypass -File scripts\setup-tts.ps1 -DataDir .\data
+  # IndexTTS-2：git clone https://github.com/index-tts/index-tts.git data\tts-engine\index-tts-main
+  #             再用「部署与预算」下载 IndexTTS-2（5.85GB，辅助权重首启自动下）
+  ```
+- `GET /api/deploy/state` 的模型根仍是 `C:\ComfyUI\models`（外部目录，未受影响），
+  出图、ComfyUI、Blender 均正常。
