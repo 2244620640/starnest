@@ -21,4 +21,18 @@ contextBridge.exposeInMainWorld('starnestDesktop', {
   /** 选文件夹（原生对话框；网页版没有这个桥，返回 undefined） */
   pickDirectory: (title) => ipcRenderer.invoke('app:pick-directory', { title }),
   petResize: (width, height) => ipcRenderer.send('pet:resize', { width, height }),
+  /** 贴边收纳状态（主进程推送）：{ edge: 'left'|'right'|'top'|'bottom'|null, tucked: boolean } */
+  onPetDockState: (cb) => {
+    const handler = (_event, state) => {
+      try {
+        cb(state);
+      } catch {
+        /* 渲染层异常不应影响主进程 */
+      }
+    };
+    ipcRenderer.on('pet:dock-state', handler);
+    return () => ipcRenderer.removeListener('pet:dock-state', handler);
+  },
+  /** 手动把贴边的桌宠滑出来（悬停已自动滑出，这里给双击/点把手用） */
+  petUntuck: () => ipcRenderer.send('pet:untuck'),
 });

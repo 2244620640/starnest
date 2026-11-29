@@ -2661,26 +2661,29 @@ body.pet-window-mode #root {
   padding: 8px;
   z-index: 7;
 }
-/* 极简单行输入：固定 32px 高，不随内容长高（Win11 搜索框观感） */
+/* 输入框：1 行 32px 起步，字数多了自动长高（最多 4 行 ≈ 96px），仍是胶囊观感 */
 .pet-window-chat-input .pet-chat-input {
   flex: 1;
   min-width: 0;
   height: 32px;
   min-height: 32px;
-  max-height: 32px;
-  padding: 7px 2px;
+  max-height: 96px;
+  padding: 7px 6px;
   font-size: 12.5px;
   line-height: 18px;
   color: var(--luxe-ink);
   background: transparent;
   border: 0;
-  border-radius: 999px;
+  border-radius: 22px;
   outline: none;
   resize: none;
-  overflow: hidden;
-  white-space: nowrap;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   font-family: inherit;
+  scrollbar-width: none;
 }
+.pet-window-chat-input .pet-chat-input::-webkit-scrollbar { width: 0; height: 0; }
 .pet-window-chat-input .pet-chat-input::placeholder { color: #b3aa9d; }
 .pet-window-chat-input .voice-input-btn {
   padding: 3px 6px;
@@ -2716,6 +2719,73 @@ body.pet-window-mode #root {
   background: var(--luxe-chip);
   color: #b3aa9d;
   cursor: default;
+}
+
+/* 贴边收纳：窗口大部分移出屏幕，只露一条把手；鼠标移上去 / 点一下自动滑出 */
+.pet-tuck-tab {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  background: rgba(255, 253, 249, 0.97);
+  border: 1px solid rgba(120, 108, 92, 0.18);
+  box-shadow: 0 6px 18px -10px rgba(70, 60, 45, 0.4);
+  cursor: pointer;
+  z-index: 9;
+  -webkit-app-region: no-drag;
+}
+.pet-tuck-dot {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #8b8479;
+  opacity: 0.75;
+}
+/* 收在右边：窗口左缘露在外面 */
+.pet-window.tuck-right .pet-tuck-tab {
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 20px;
+  flex-direction: column;
+  border-left: 0;
+  border-radius: 0 10px 10px 0;
+}
+/* 收在左边：窗口右缘露在外面 */
+.pet-window.tuck-left .pet-tuck-tab {
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 20px;
+  flex-direction: column;
+  border-right: 0;
+  border-radius: 10px 0 0 10px;
+}
+/* 收在上边：窗口下缘露在外面 */
+.pet-window.tuck-top .pet-tuck-tab {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 20px;
+  border-top: 0;
+  border-radius: 0 0 10px 10px;
+}
+/* 收在下边：窗口上缘露在外面 */
+.pet-window.tuck-bottom .pet-tuck-tab {
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 20px;
+  border-bottom: 0;
+  border-radius: 10px 10px 0 0;
+}
+/* 收纳态下不渲染立绘/对话框/菜单，只剩把手 */
+.pet-window.is-tucked .pet-window-stage,
+.pet-window.is-tucked .pet-window-chat,
+.pet-window.is-tucked .pet-window-bubble,
+.pet-window.is-tucked .pet-window-menu {
+  display: none;
 }
 
 /* 界面内桌宠气泡也统一黑白漫画风 */
