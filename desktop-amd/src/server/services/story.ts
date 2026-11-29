@@ -100,7 +100,14 @@ export function cleanStoryText(raw: string): string {
     .filter((s) => s.length >= 4)
     .filter((s) => !/^(FPS|PING|CPU|GPU|Version|v\d+\.|难度|自动|存档|读档|设置|继续|返回)$/i.test(s))
     .filter((s) => !/^\d{1,3}:\d{2}$/.test(s));
-  return Array.from(new Set(lines)).join('\n');
+  // 整屏 OCR 会混入大量 UI 文字：只保留"像剧情/对话"的行
+  const dialogueLike = (s: string): boolean => {
+    if (/^(Lv\.|FPS|PING|排位|胜率|战绩|商城|赛事|仓库|成就|回合|击败|段位)/.test(s)) return false;
+    const hasSentence = /[。！？…」』”]|「|『/.test(s);
+    const hasNoise = /^[\d\s.%:：+\-\/]+$/.test(s);
+    return !hasNoise && (s.length >= 8 || hasSentence);
+  };
+  return Array.from(new Set(lines)).filter(dialogueLike).join('\n');
 }
 
 /** 入队一段剧情文本，返回新增行数（自动去重） */
