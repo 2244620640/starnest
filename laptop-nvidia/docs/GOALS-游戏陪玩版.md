@@ -114,3 +114,25 @@ Kokoro TTS（CPU）     记忆库（node:sqlite）
 2. **陪玩对话**：桌宠浮窗短台词（≤40 字）+ Kokoro 朗读 + 可打断；不抢焦点
 3. **事件感知**：WinRT/DXGI 外部截屏（640×360，10–20s）→ OCR → 事件（死亡/胜利/任务/新地图）
 4. **记忆闭环**：事件入库 + 60s 冷却去重 + 下一局回忆
+
+## 11. P0 进度（2026-11-30 04:3x）
+
+| 项 | 状态 | 实测 |
+| --- | --- | --- |
+| 游戏模式检测 | ✅ | 三条判定：手动 / 白名单（进程或标题）/ 前台全屏；**窗口化游戏靠「白名单进程有可见窗口」也算游戏模式**（前台上网/聊天不会误停）。监听进程 1.5s 轮询，CPU <1% |
+| 截屏 | ✅ | PowerShell BitBlt 抓窗口矩形（不注入），497×371 窗口 **138ms**，PNG 落 `data/screens/` 保留最近 20 张 |
+| OCR | ✅ | **RapidOCR（PaddleOCR ONNX 版，Apache-2.0）** 常驻 sidecar，中文准确，热态 **1.37s/帧**，零显存 |
+| 台词生成 | ✅ | Ollama `qwen3:1.7b`，`num_gpu=0` + `think=false`，热态 **1.0s**（40 字内） |
+| 朗读 | ✅ | Kokoro ONNX CPU，3.7s 音频约 **3.2s**（RTF≈0.86，可再调 onnxruntime 线程） |
+| 防复读 | ✅ | 画面文本未变化不重复说（实测 6 tick 里 4 次 unchanged 直接跳过） |
+| 记忆 | ✅ | 每条台词写入 `memories`（死亡/胜利 importance=3） |
+| 陪玩循环 | ✅ | `POST /api/game/companion/start {intervalMs}`；8s 一帧实测 6 tick / 1 台词 / 0 错误 |
+
+**API**：`GET /api/game/state`、`POST /api/game/observe {pid}`、`POST /api/game/companion/{start,stop}`、`GET /api/game/companion/state`、`POST /api/game/whitelist`、`POST /api/game/adopt-foreground`、`GET /api/game/observation`
+
+**已知问题 / 下一步**
+1. TTS 3.2s 偏慢 → 调 `onnxruntime` 线程数、或先出「文字气泡」再异步补语音
+2. OCR 1.4s/帧 → 先做 **图像哈希门控**（20ms 判有没有变化），再决定要不要 OCR
+3. 事件词表还很简单（死亡/胜利/剧情/任务），需要按游戏补
+4. 还没有 UI 开关（现在只能 API 控制）→ 桌宠右键菜单/托盘加「陪玩开关」
+5. 游戏停在菜单时只会聊菜单文字；剧情自动播放时才有内容 → 需要用户实际跑一段剧情来调

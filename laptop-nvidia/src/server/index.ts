@@ -16,6 +16,7 @@ import { ROOMMATES } from '../shared/characters.ts';
 import { now, uid } from './utils.ts';
 
 import systemRoutes from './routes/system.ts';
+import gameRoutes from './routes/game.ts';
 import providerRoutes from './routes/providers.ts';
 import chatRoutes from './routes/chat.ts';
 import assetRoutes from './routes/assets.ts';
@@ -171,6 +172,7 @@ await app.register(fastifyStatic, {
 });
 
 await app.register(systemRoutes);
+await app.register(gameRoutes);
 await app.register(providerRoutes);
 await app.register(chatRoutes);
 await app.register(assetRoutes);
