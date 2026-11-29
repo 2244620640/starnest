@@ -500,6 +500,44 @@ export default function PetWindowPage(_props: { params?: URLSearchParams }) {
     return () => window.clearTimeout(t);
   }, [chatOpen, visible, size, bubble, status, menuOpen, petOffset.dx, petOffset.dy]);
 
+  // 游戏陪玩台词：轮询后端最新台词，显示在气泡文本框（文字必须可见），开了语音就顺带播
+  const lastCompanionAtRef = useRef(0);
+  useEffect(() => {
+    if (chatOpen || !visible) return;
+    let stopped = false;
+    const poll = async () => {
+      try {
+        const data = await get<{
+          running: boolean;
+          lines: Array<{ at: number; text: string; audioUrl?: string }>;
+        }>('/api/game/companion/state');
+        if (stopped) return;
+        const line = data?.lines?.[0];
+        const fresh = line && line.at > lastCompanionAtRef.current && Date.now() - line.at < 90_000;
+        if (!fresh || !line) return;
+        lastCompanionAtRef.current = line.at;
+        setBubble(line.text);
+        window.setTimeout(() => setBubble((prev) => (prev === line.text ? null : prev)), 12_000);
+        if (isTtsEnabled() && line.audioUrl) {
+          try {
+            const audio = new Audio(line.audioUrl);
+            void audio.play().catch(() => undefined);
+          } catch {
+            /* 浏览器拦自动播放时忽略，文字气泡仍然显示 */
+          }
+        }
+      } catch {
+        /* 后端未就绪时静默重试 */
+      }
+    };
+    void poll();
+    const timer = window.setInterval(poll, 3000);
+    return () => {
+      stopped = true;
+      window.clearInterval(timer);
+    };
+  }, [chatOpen, visible]);
+
   // 「点击对话框之外就退出对话」：失焦（点到其它窗口/桌面）即关闭
   useEffect(() => {
     if (!chatOpen) return;
