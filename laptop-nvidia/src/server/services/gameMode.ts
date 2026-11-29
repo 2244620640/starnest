@@ -76,6 +76,10 @@ export interface GameSettings {
   screenshotIntervalMs: number;
   /** 游戏模式下是否启用视觉模型（VLM 很吃 CPU，默认关） */
   visionEnabled: boolean;
+  /** 台词模型（空 = 用环境变量/内置默认），如 qwen3:0.6b / qwen2.5:1.5b */
+  chatModel: string;
+  /** OCR 保险档（只调线程，不关 cls/不放大） */
+  ocrSafe: boolean;
 }
 
 export interface GameState {
@@ -95,6 +99,8 @@ const DEFAULT_SETTINGS: GameSettings = {
   numGpu: 0,
   screenshotIntervalMs: 20_000,
   visionEnabled: false,
+  chatModel: '',
+  ocrSafe: false,
 };
 
 /** 白名单落盘给监听器用（监听器每 1.5s 读一次，支持运行时新增/删除） */
@@ -172,7 +178,26 @@ export function readSettings(): GameSettings {
         ? Math.min(120_000, Math.round(Number(raw.screenshotIntervalMs)))
         : DEFAULT_SETTINGS.screenshotIntervalMs,
     visionEnabled: raw.visionEnabled === undefined ? DEFAULT_SETTINGS.visionEnabled : Boolean(raw.visionEnabled),
+    chatModel: typeof raw.chatModel === 'string' ? raw.chatModel.trim().slice(0, 80) : DEFAULT_SETTINGS.chatModel,
+    ocrSafe: raw.ocrSafe === undefined ? DEFAULT_SETTINGS.ocrSafe : Boolean(raw.ocrSafe),
   };
+}
+
+/** 合并写入游戏设置（只覆盖传入字段） */
+export function writeSettings(patch: Partial<GameSettings>): GameSettings {
+  const current = readSettings();
+  const next: GameSettings = {
+    numGpu: Number.isInteger(patch.numGpu) ? Math.max(0, Math.min(999, Number(patch.numGpu))) : current.numGpu,
+    screenshotIntervalMs:
+      patch.screenshotIntervalMs && Number(patch.screenshotIntervalMs) >= 2000
+        ? Math.min(120_000, Math.round(Number(patch.screenshotIntervalMs)))
+        : current.screenshotIntervalMs,
+    visionEnabled: patch.visionEnabled === undefined ? current.visionEnabled : Boolean(patch.visionEnabled),
+    chatModel: patch.chatModel === undefined ? current.chatModel : String(patch.chatModel).trim().slice(0, 80),
+    ocrSafe: patch.ocrSafe === undefined ? current.ocrSafe : Boolean(patch.ocrSafe),
+  };
+  writeJson(KV_SETTINGS, next);
+  return next;
 }
 
 /* ------------------------------------------------------------------ 前台窗口监听 */

@@ -1,6 +1,6 @@
 import { addMemory } from './memory.ts';
 import { synthesize } from './tts.ts';
-import { getGameState, isGameMode } from './gameMode.ts';
+import { getGameState, isGameMode, readSettings } from './gameMode.ts';
 import { observeScreen } from './screenSense.ts';
 import { errorMessage, now } from '../utils.ts';
 
@@ -15,7 +15,7 @@ import { errorMessage, now } from '../utils.ts';
  */
 
 const OLLAMA = (process.env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434').replace(/\/+$/, '');
-const MODEL = process.env.STARNEST_GAME_MODEL || 'qwen3:1.7b';
+const MODEL = process.env.STARNEST_GAME_MODEL || 'qwen3:0.6b';
 const VOICE = process.env.STARNEST_GAME_VOICE || 'zf_xiaobei';
 const MAX_LINE_CHARS = 40;
 
@@ -83,7 +83,7 @@ async function makeLine(event: string, text: string): Promise<string> {
       headers: { 'Content-Type': 'application/json' },
       signal: controller.signal,
       body: JSON.stringify({
-        model: MODEL,
+        model: readSettings().chatModel || MODEL,
         stream: false,
         think: false,
         options: { num_gpu: 0, num_thread: 8, num_predict: 64, temperature: 0.85, top_p: 0.9 },
@@ -233,7 +233,7 @@ export function companionState(): CompanionState {
     stats: { ...stats },
     lastError,
     lastTickAt,
-    model: MODEL,
+    model: readSettings().chatModel || MODEL,
     voice: VOICE,
     lines: recentLines.slice(0, 10),
   };
