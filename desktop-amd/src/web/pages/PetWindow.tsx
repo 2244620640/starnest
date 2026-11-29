@@ -65,6 +65,7 @@ declare global {
       ) => (() => void) | void;
       /** 从贴边收纳里滑出来 */
       petUntuck?: () => void;
+      petSayAck?: (text: string) => void;
       /** 游戏识图出话：{ line, game, kind } */
       onGameSay?: (cb: (payload: { line: string; game?: string; kind?: string }) => void) => () => void;
       /** 游戏模式状态推送：{ active, kind } */
@@ -101,6 +102,7 @@ export default function PetWindowPage(_props: { params?: URLSearchParams }) {
     const off = window.starnestDesktop?.onGameSay?.((payload) => {
       if (!payload?.line) return;
       setBubble(payload.line);
+      window.starnestDesktop?.petSayAck?.(payload.line);
       window.setTimeout(() => setBubble(null), 8000);
       void speakTts(payload.line).catch(() => undefined);
     });
@@ -407,6 +409,7 @@ export default function PetWindowPage(_props: { params?: URLSearchParams }) {
         message: text,
         history,
         workspace: workspace || undefined,
+        fast: gameKind !== 'none',
       });
       const reply = (res.text ?? '').trim() || '……';
       setChatMessages((prev) => [...prev, { role: 'assistant', text: reply, at: Date.now() }]);

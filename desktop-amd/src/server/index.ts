@@ -241,6 +241,11 @@ app.setNotFoundHandler((req, reply) => {
 
 try {
   await app.listen({ host: HOST, port: PORT });
+  // 预热快速文本模型（冷启动 7s → 热态 20–60ms），不阻塞启动
+  void import('./services/fastChat.ts')
+    .then((m) => m.preloadFastModel())
+    .then((r) => app.log.info(`快速模型预热${r.ok ? '完成' : '失败'}（${r.ms}ms）${r.error ? '：' + r.error : ''}`))
+    .catch(() => undefined);
   const settings = getSettings();
   app.log.info(`🌌 ${APP_CODENAME} v${APP_VERSION} ready at http://${HOST}:${PORT}`);
   app.log.info(`   数据目录: ${PATHS.data}`);
