@@ -582,6 +582,34 @@ function createPetWindow() {
  * 游戏陪伴热键：Alt+Space 随时唤起桌宠聊天（不切游戏窗口、不需要开主界面）。
  * 若桌宠隐藏则先显示，再让渲染层打开聊天面板。
  */
+/**
+ * 字幕朗读（Ctrl+Alt+O）：截屏 → 本地 OCR（RapidOCR sidecar）→ 只读字幕区域 → 桌宠气泡 + 朗读。
+ * 字幕区域默认取底部中间 80%×18%，可用 STARNEST_SUBTITLE_REGION="x,y,w,h"（1280×720 坐标）覆盖。
+ */
+async function readSubtitles() {
+  try {
+    const image = await captureScreenDataUrl();
+    const raw = String(process.env.STARNEST_SUBTITLE_REGION || '128,556,1024,130').split(',').map(Number);
+    const region = raw.length === 4 && raw.every((n) => Number.isFinite(n)) ? raw : [128, 556, 1024, 130];
+    const res = await fetch(baseUrl() + '/api/game/ocr', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ image, region }),
+    });
+    if (!res.ok) return;
+    const data = await res.json();
+    const text = String(data.text || '').trim();
+    if (!text) {
+      log('字幕朗读：这一屏没识别到文字');
+      return;
+    }
+    log(`字幕朗读（${data.ms ?? 0}ms）：${text.slice(0, 80)}`);
+    petWindow?.webContents?.send('pet:game-say', { line: text.slice(0, 120), game: '字幕', kind: 'single' });
+  } catch (err) {
+    log('字幕朗读失败：' + String(err).slice(0, 160));
+  }
+}
+
 function setupGameHotkey() {
   const openChat = () => {
     try {
@@ -599,6 +627,8 @@ function setupGameHotkey() {
   try {
     const ok = globalShortcut.register('Alt+Space', openChat);
     log(ok ? '游戏热键已注册：Alt+Space → 桌宠聊天' : '游戏热键注册失败（Alt+Space 可能被占用）');
+    const okRead = globalShortcut.register('Control+Alt+O', () => { void readSubtitles(); });
+    log(okRead ? '字幕热键已注册：Ctrl+Alt+O → 朗读屏幕字幕' : '字幕热键注册失败（Ctrl+Alt+O 可能被占用）');
   } catch (err) {
     log('游戏热键注册异常', String(err));
   }

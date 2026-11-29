@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { gameStatus, setGameOverride, type GameOverride } from '../services/gameMode.ts';
 import { gameCompanionConfig, observeGame } from '../services/gameCompanion.ts';
+import { ocrAvailable, ocrImage, ocrTextOf } from '../services/ocr.ts';
 
 /**
  * 游戏陪伴内核 · 游戏模式接口
@@ -40,4 +41,17 @@ export default async function gameRoutes(app: FastifyInstance) {
   });
 
   app.get('/api/game/models', async () => gameCompanionConfig());
+
+  app.get('/api/game/ocr/status', async () => ocrAvailable());
+
+  /** 本地 OCR（RapidOCR）：读字幕/HUD 文字；region 为图像像素 [x,y,w,h]，默认全图 */
+  app.post('/api/game/ocr', async (req, reply) => {
+    const body = (req.body ?? {}) as { image?: string; region?: number[] };
+    const image = typeof body.image === 'string' ? body.image : '';
+    if (!image.startsWith('data:image/')) return reply.code(400).send({ error: '缺少 image（data:image/png;base64,...）' });
+    const region = Array.isArray(body.region) && body.region.length === 4 ? (body.region.map(Number) as [number, number, number, number]) : undefined;
+    const result = await ocrImage(image, region);
+    return { ...result, text: ocrTextOf(result) };
+  });
+
 }
