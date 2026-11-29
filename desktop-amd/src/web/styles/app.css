@@ -2895,3 +2895,16 @@ body.pet-window-mode #root {
   color: var(--luxe-ink);
   outline: none;
 }
+
+/* 游戏模式：桌宠缩小到 82%，尽量不挡画面（竞技模式再小一点） */
+.pet-window.is-game .pet-window-stage {
+  transform: scale(0.82);
+  transform-origin: bottom center;
+}
+.pet-window.is-game-competitive .pet-window-stage {
+  transform: scale(0.7);
+}
+.pet-window.is-game .pet-window-bubble {
+  font-size: 10px;
+  max-width: 170px;
+}

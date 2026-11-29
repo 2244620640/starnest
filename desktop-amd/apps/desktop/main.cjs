@@ -618,6 +618,105 @@ function togglePet(force) {
   updateTrayMenu();
 }
 
+/* ---------------------------------------------------------------- 游戏模式 */
+
+let gameWatchTimer = null;
+let gameState = null;
+let gamePollBusy = false;
+
+function postJson(pathname, body) {
+  return fetch(baseUrl() + pathname, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body || {}),
+  }).catch(() => null);
+}
+
+function gameModeLabel() {
+  if (!gameState) return '游戏模式：检测中…';
+  if (gameState.override === 'on') return '游戏模式：已强制开启（点击切换）';
+  if (gameState.override === 'off') return '游戏模式：已关闭（点击切换）';
+  if (gameState.active) return '游戏模式：' + (gameState.kind === 'competitive' ? '竞技中' : '单机中') + '（点击切换）';
+  return '游戏模式：未检测到（点击切换）';
+}
+
+/** 进入/退出游戏时执行自动降载（只做可见的几件事，重活交给服务端策略） */
+async function applyGameUi(status) {
+  const active = Boolean(status && status.active);
+  try {
+    petWindow?.webContents?.send('pet:game-mode', { active, kind: status?.kind ?? 'none' });
+  } catch {
+    /* ignore */
+  }
+  if (active) {
+    // 打游戏时不要壁纸窗口挡画面
+    if (wallpaperWindow) {
+      try {
+        wallpaperWindow.close();
+      } catch {
+        /* ignore */
+      }
+    }
+    // 卸掉高显存 TTS（IndexTTS 约 6GB），游戏时只用 Kokoro
+    postJson('/api/tts/unload');
+    log('游戏模式：进入 ' + (status?.kind ?? 'single') + ' → 降载（壁纸关 / 卸 IndexTTS）');
+  } else {
+    log('游戏模式：退出 → 恢复');
+  }
+  try {
+    updateTrayMenu();
+    tray?.setToolTip('星巢 StarNest · ' + gameModeLabel());
+  } catch {
+    /* ignore */
+  }
+}
+
+async function pollGameMode() {
+  if (gamePollBusy) return;
+  gamePollBusy = true;
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 8000);
+    const res = await fetch(baseUrl() + '/api/game/status', { signal: ctrl.signal });
+    clearTimeout(timer);
+    if (!res.ok) return;
+    const next = await res.json();
+    const prevKey = gameState ? `${gameState.active}|${gameState.kind}|${gameState.override}` : '';
+    const prevActive = Boolean(gameState && gameState.active);
+    const nextKey = `${next.active}|${next.kind}|${next.override}`;
+    gameState = next;
+    // 只有「进入/退出游戏」或「手动覆盖变化」才做窗口动作，避免每 10s 重复打日志
+    if (prevKey !== nextKey) {
+      if (Boolean(next.active) !== prevActive) await applyGameUi(next);
+      else {
+        try {
+          updateTrayMenu();
+          tray?.setToolTip('星巢 StarNest · ' + gameModeLabel());
+        } catch {
+          /* ignore */
+        }
+      }
+    }
+  } catch {
+    /* 服务端未就绪/超时：静默忽略 */
+  } finally {
+    gamePollBusy = false;
+  }
+}
+
+function startGameWatch() {
+  if (gameWatchTimer) return;
+  gameWatchTimer = setInterval(pollGameMode, 10000);
+  setTimeout(pollGameMode, 3000);
+  log('游戏模式监听已启动（10s 轮询 /api/game/status）');
+}
+
+function cycleGameOverride() {
+  const cur = gameState?.override ?? 'auto';
+  const next = cur === 'auto' ? 'on' : cur === 'on' ? 'off' : 'auto';
+  postJson('/api/game/mode', { mode: next }).then(() => setTimeout(pollGameMode, 300));
+}
+
 function updateTrayMenu() {
   if (!tray) return;
   const menu = Menu.buildFromTemplate([
@@ -626,6 +725,7 @@ function updateTrayMenu() {
     { label: petVisible ? '隐藏桌宠' : '显示桌宠', click: () => togglePet() },
     { label: wallpaperWindow ? '关闭小屋壁纸窗口' : '小屋壁纸窗口', click: () => { if (wallpaperWindow) { try { wallpaperWindow.close(); } catch { /* ignore */ } } else { createWallpaperWindow(); } } },
     { label: '虚拟形象窗口（OBS 可捕获）', click: () => createAvatarWindow() },
+    { label: gameModeLabel(), click: () => cycleGameOverride() },
     { label: '桌宠窗口', enabled: false },
     { type: 'separator' },
     { label: '打开数据目录', click: () => shell.openPath(DATA_DIR) },
@@ -897,6 +997,7 @@ if (!gotLock) {
       createMainWindow();
       createTray();
       setupGameHotkey();
+      startGameWatch();
       setTimeout(() => {
         mainWindow?.loadURL(baseUrl());
       }, 300);
@@ -954,6 +1055,7 @@ if (!gotLock) {
 
   app.on('will-quit', () => {
   try { globalShortcut.unregisterAll(); } catch { /* ignore */ }
+  try { if (gameWatchTimer) clearInterval(gameWatchTimer); } catch { /* ignore */ }
     if (serverProcess && serverProcess.pid) {
       try {
         if (process.platform === 'win32') execFile('taskkill', ['/pid', String(serverProcess.pid), '/T', '/F'], { windowsHide: true });

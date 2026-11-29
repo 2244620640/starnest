@@ -47,6 +47,14 @@ contextBridge.exposeInMainWorld('starnestDesktop', {
   },
   /** 手动把贴边的桌宠滑出来（悬停已自动滑出，这里给双击/点把手用） */
   petUntuck: () => ipcRenderer.send('pet:untuck'),
+  /** 游戏模式状态（主进程轮询 /api/game/status 后推送）：{ active, kind } */
+  onGameMode: (cb) => {
+    const handler = (_event, state) => {
+      try { cb(state); } catch { /* ignore */ }
+    };
+    ipcRenderer.on('pet:game-mode', handler);
+    return () => ipcRenderer.removeListener('pet:game-mode', handler);
+  },
   /** 全局热键 Alt+Space 触发：打开桌宠聊天面板 */
   onPetOpenChat: (cb) => {
     const handler = () => {
