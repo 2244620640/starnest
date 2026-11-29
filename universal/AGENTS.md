@@ -152,7 +152,7 @@ node scripts/verify-all.mjs                               # 静默验收 9/9
 | `STARNEST_MUTE=1` | 同上 + `services/tts.ts` 的 `isTtsMuted()` | `/api/tts/status` 返回 `muted:true`；前端 `lib/tts.ts` 不自动播放 |
 | `--mute-audio` | `verify-ui.mjs` / `capture-screenshots.mjs` / `smoke-agent.mjs` 的浏览器启动参数 | headless 浏览器也绝对静音 |
 | `-WindowStyle Hidden` / `windowsHide:true` | 所有 `Start-Process` / `spawn` | 不闪控制台窗口 |
-| 桌面壳自身 | `desktop/main.cjs` | `STARNEST_HIDDEN` 时 `app.commandLine.appendSwitch('mute-audio')`，主窗口不 show |
+| 桌面壳自身 | `apps/desktop/main.cjs` | `STARNEST_HIDDEN` 时 `app.commandLine.appendSwitch('mute-audio')`，主窗口不 show |
 
 **新写测试脚本时**：必须自己设 `STARNEST_HIDDEN=1`/`STARNEST_MUTE=1`，浏览器一律加 `--mute-audio`，
 不得调用会真正朗读的接口（SAPI 只合成 wav 文件，不朗读，已确认）。

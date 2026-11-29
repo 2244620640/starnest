@@ -33,7 +33,7 @@
    冲突时按相位让位（Live2D 的 pre/layer/final 插件链、VRM 的 viseme 让位是最干净的实现）。
 6. 桌面侧：`apps/stage-tamagotchi` 用 `transparent:true + frame:false + hasShadow:false`、`setAlwaysOnTop(true,'screen-saver')`、
    `setIgnoreMouseEvents(true,{forward:true})` + 主进程光标 + 渲染进程命中测试实现点击穿透。
-   **星巢桌宠在这些点上已基本对齐**（`desktop/main.cjs:304-331`、`src/web/pages/PetWindow.tsx:132-185`）。
+   **星巢桌宠在这些点上已基本对齐**（`apps/desktop/main.cjs:304-331`、`src/web/pages/PetWindow.tsx:132-185`）。
 
 ---
 
@@ -740,7 +740,7 @@ setIgnoreMouseEvents([!next, { forward: true }])  ← 仅在状态变化时调�
 | React 19 + Vite 7 + Fastify 5 + node:sqlite，单包非 monorepo | `package.json` |
 | **`three ^0.180.0` 已在依赖里**（3D 页在用） | `package.json` dependencies |
 | 无 pixi、无 Live2D、无 three-vrm、无 TTS | `package.json` 无相关依赖 |
-| 桌宠 PetWindow：`transparent:true`、`alwaysOnTop:true`、`setAlwaysOnTop(true,'screen-saver')`、`setVisibleOnAllWorkspaces(true,{visibleOnFullScreen:true})`、`skipTaskbar`、`hasShadow:false`、`setIgnoreMouseEvents(true,{forward:true})` + IPC `pet:set-ignore-mouse` + 主进程轮询光标做拖拽 | `desktop/main.cjs:304-331, 409-451` |
+| 桌宠 PetWindow：`transparent:true`、`alwaysOnTop:true`、`setAlwaysOnTop(true,'screen-saver')`、`setVisibleOnAllWorkspaces(true,{visibleOnFullScreen:true})`、`skipTaskbar`、`hasShadow:false`、`setIgnoreMouseEvents(true,{forward:true})` + IPC `pet:set-ignore-mouse` + 主进程轮询光标做拖拽 | `apps/desktop/main.cjs:304-331, 409-451` |
 | 渲染进程：逐像素 alpha 命中测试 + 菜单/气泡/拖拽例外 + 16s 兜底 | `src/web/pages/PetWindow.tsx:132-185` |
 | 桌宠表现：`SpritePlayer`（640×360 拼贴表按 fps 画到 canvas，DPR≤2，尊重 `prefers-reduced-motion`） | `src/web/lib/pets.tsx:65-164` |
 | **`SpritePlayer` 被 4 处复用**：PetWindow / PetDock / PetPackPanel / RoommateCard | `src/web/pages/PetWindow.tsx:436`、`components/PetDock.tsx:451`、`components/PetPackPanel.tsx:280`、`components/RoommateCard.tsx:53` |

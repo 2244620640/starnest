@@ -77,10 +77,10 @@
 ## 五、桌面版架构与命令
 
 ```
-desktop/main.cjs        主进程：自由端口 → 后端子进程 → 主窗口 + 透明桌宠窗口 + 小屋壁纸窗口 + 托盘 + 单实例 + 崩溃重启 + STARNEST_SHOT 截图模式
-desktop/preload.cjs     contextBridge：starnestDesktop（openMain/hidePet/showPet/openWallpaper/openDataDir/quit）
-desktop/loading.html    启动闪屏
-desktop/electron-builder.yml  NSIS + portable（asar: true；extraResources: server/web/assets_pets/house）
+apps/desktop/main.cjs        主进程：自由端口 → 后端子进程 → 主窗口 + 透明桌宠窗口 + 小屋壁纸窗口 + 托盘 + 单实例 + 崩溃重启 + STARNEST_SHOT 截图模式
+apps/desktop/preload.cjs     contextBridge：starnestDesktop（openMain/hidePet/showPet/openWallpaper/openDataDir/quit）
+apps/desktop/loading.html    启动闪屏
+apps/desktop/electron-builder.yml  NSIS + portable（asar: true；extraResources: server/web/assets_pets/house）
 scripts/build-desktop.mjs  esbuild 后端单文件 dist/server/server.mjs + 图标
 scripts/electron-dev.mjs   开发模式启动（自动清理 ELECTRON_RUN_AS_NODE）
 ```
@@ -96,7 +96,7 @@ $node = '%USERPROFILE%\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\node\b
 & $node scripts/verify-ui.mjs                        # 页面 DOM 校验（12 页）
 & $node scripts/capture-screenshots.mjs              # 归档页面截图（progress/pages）
 & $node scripts/build-desktop.mjs --web              # 桌面资源
-& $node node_modules/electron-builder/cli.js --win --config desktop/electron-builder.yml
+& $node node_modules/electron-builder/cli.js --win --config apps/desktop/electron-builder.yml
 & $node scripts/electron-dev.mjs                     # 桌面壳开发模式
 ```
 

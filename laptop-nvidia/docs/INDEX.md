@@ -49,7 +49,7 @@ node scripts/verify-all.mjs --agent
 
 # 打包（会先跑全量验收，全绿才继续）
 node scripts/build-desktop.mjs --web --verify
-node node_modules/electron-builder/cli.js --win --config desktop/electron-builder.yml
+node node_modules/electron-builder/cli.js --win --config apps/desktop/electron-builder.yml
 ```
 
 | 脚本 | 用途 |

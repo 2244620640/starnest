@@ -472,7 +472,7 @@ tasks: ['text-to-speech'], requiresCredentials: false
 ### 5.3 Electron 特殊项（星巢已有桌宠，这块相关）
 
 - `apps/stage-tamagotchi/src/main/services/airi/apple-speech-transcription/index.ts` —— macOS 原生 ASR（**未读实现，未验证**）。
-- `packages/electron-screen-capture` —— 系统音频回环采集（`getDisplayMedia` + `desktopCapturer`），用于「用系统声音驱动口型」。星巢的 Electron 壳 `desktop/main.cjs` 若要做同款，需要在 `webPreferences` 与 `session.setDisplayMediaRequestHandler` 上配合 —— **未验证 AIRI 具体怎么配**（没读该包源码）。
+- `packages/electron-screen-capture` —— 系统音频回环采集（`getDisplayMedia` + `desktopCapturer`），用于「用系统声音驱动口型」。星巢的 Electron 壳 `apps/desktop/main.cjs` 若要做同款，需要在 `webPreferences` 与 `session.setDisplayMediaRequestHandler` 上配合 —— **未验证 AIRI 具体怎么配**（没读该包源码）。
 - `packages/electron-eventa`、`electron-vueuse`：事件总线跨进程封装，React 项目用 IPC 自己写即可。
 
 ### 5.4 一个被低估的可复用资产：`packages/testing-audio`
@@ -615,7 +615,7 @@ src/web/lib/lipsync/
 以下内容**没有**读到实现，任何下游引用都应重新核实：
 
 1. `apps/stage-tamagotchi/src/main/services/airi/apple-speech-transcription/index.ts` 的实现（仅确认路径存在、package.json 有引用）。
-2. `packages/electron-screen-capture` 的 Electron 侧 `setDisplayMediaRequestHandler` 配置 —— 系统音频口型能否在星巢的 `desktop/main.cjs` 里复现，取决于这一处。
+2. `packages/electron-screen-capture` 的 Electron 侧 `setDisplayMediaRequestHandler` 配置 —— 系统音频口型能否在星巢的 `apps/desktop/main.cjs` 里复现，取决于这一处。
 3. `packages/stage-ui-mmd/src/composables/mmd/lip-sync.ts`（仅确认存在）。
 4. `@proj-airi/better-ws` 是否在 npm 上（只确认 `private` 未设）。
 5. `model-driver-magic-live2d` 的 `filter.ts` 具体滤波参数（只读了 `driver.ts` 的接口形状）。

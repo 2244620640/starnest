@@ -94,7 +94,7 @@ pnpm start          # http://127.0.0.1:57301
 ```powershell
 pnpm desktop:start          # 开发模式起 Electron
 pnpm desktop:bundle         # 打后端单文件 + 前端
-node node_modules/electron-builder/cli.js --win --config desktop/electron-builder.yml --dir
+node node_modules/electron-builder/cli.js --win --config apps/desktop/electron-builder.yml --dir
 ```
 
 ### 1.5 语音环境（要 TTS 才需要）
@@ -200,7 +200,7 @@ pnpm verify:all         # 全量：UI 15 页 + 冒烟 + 小屋 + 提示词 + 模
 
 ```powershell
 pnpm desktop:bundle
-node node_modules/electron-builder/cli.js --win --config desktop/electron-builder.yml --dir
+node node_modules/electron-builder/cli.js --win --config apps/desktop/electron-builder.yml --dir
 # 然后静默验活：
 $env:STARNEST_HIDDEN='1'; $env:STARNEST_HIDDEN_MS='12000'
 dist-desktop\win-unpacked\StarNest.exe

@@ -330,7 +330,7 @@ softLimitBytes = min(256KB, floor((ctxWindow − outputReserve − 5%边际) × 
 
 | 项 | 结论 |
 | --- | --- |
-| 透明置顶 + 逐像素点击穿透 | ✅ **星巢已达标**（`desktop/main.cjs:304-331`、`PetWindow.tsx:132-185`）→ **别动** |
+| 透明置顶 + 逐像素点击穿透 | ✅ **星巢已达标**（`apps/desktop/main.cjs:304-331`、`PetWindow.tsx:132-185`）→ **别动** |
 | 第一步：tachie 式"整图换情绪" | **0.5 天**，零新依赖（每个情绪一张 PNG，按状态切换）——最快提升"活人感" |
 | 第二步：VRM 3D 桌宠 | **1–2 天**；`three@0.180` 已满足 `@pixiv/three-vrm` peer 要求，**MIT 许可干净**；弹簧骨直接用 `springBoneManager` |
 | 第三步：Live2D | **2–4 天**，且 **Cubism 许可是阻塞项：必须先确认许可再写代码** |

@@ -10,7 +10,7 @@
 | 内容 | 是否随安装包 | 说明 |
 | --- | --- | --- |
 | 前端 + 后端（esbuild 单文件） | ✅ | `resources/server/server.mjs` + `resources/web` |
-| Electron 壳、桌宠窗口、托盘 | ✅ | `desktop/main.cjs` |
+| Electron 壳、桌宠窗口、托盘 | ✅ | `apps/desktop/main.cjs` |
 | 桌宠素材、小屋主题 | ✅ | `assets/pets`、`house/themes` |
 | 语音引擎脚本 + Python 垫片 | ✅ | `resources/scripts/{*.py, tts-shims/}` |
 | 真人参考音色 | ✅ | `resources/assets/tts-voices/`（LJSpeech 公有领域） |
