@@ -104,6 +104,60 @@ function tuckStripBounds(tucked, area, edge, visible) {
   return { x: b.x, y: b.y, width: b.width, height: b.height };
 }
 
+/**
+ * 桌宠可在窗口内滑动（气泡与桌宠解耦的关键）：
+ * 给定「桌宠想去的屏幕坐标」，先夹住桌宠自己（它可以贴到屏幕边），再夹住窗口（窗口必须完整留在屏内），
+ * 差额用 dx/dy 表示——渲染层把桌宠平移这么多，于是「气泡停在边上、桌宠继续滑到边、三角跟着头顶」。
+ *
+ * @param {{x:number,y:number}} target 桌宠左上角的期望屏幕坐标
+ * @param {{x:number,y:number,width:number,height:number}} area 工作区
+ * @param {{width:number,height:number}} windowSize 窗口尺寸
+ * @param {{left:number,top:number,width:number,height:number}} petBox 桌宠在窗口内的位置（dx=0 时）
+ * @returns {{winX:number,winY:number,dx:number,dy:number}}
+ */
+function slidePetTo(target, area, windowSize, petBox) {
+  const petW = Math.max(1, num(petBox && petBox.width, 100));
+  const petH = Math.max(1, num(petBox && petBox.height, 100));
+  const petLeft = num(petBox && petBox.left);
+  const petTop = num(petBox && petBox.top);
+  const winW = Math.max(1, num(windowSize && windowSize.width, petW));
+  const winH = Math.max(1, num(windowSize && windowSize.height, petH));
+
+  // 1) 桌宠先夹进工作区：它自己可以贴到屏幕边缘
+  const petX = Math.min(Math.max(num(target && target.x), num(area && area.x)), num(area && area.x) + num(area && area.width) - petW);
+  const petY = Math.min(Math.max(num(target && target.y), num(area && area.y)), num(area && area.y) + num(area && area.height) - petH);
+
+  // 2) 窗口按桌宠位置摆放，但窗口自己必须完整留在工作区
+  const winX = Math.min(Math.max(petX - petLeft, num(area && area.x)), num(area && area.x) + num(area && area.width) - winW);
+  const winY = Math.min(Math.max(petY - petTop, num(area && area.y)), num(area && area.y) + num(area && area.height) - winH);
+
+  // 3) 差额就是桌宠在窗口里的滑动量
+  return {
+    winX: Math.round(winX),
+    winY: Math.round(winY),
+    dx: Math.round(petX - (winX + petLeft)),
+    dy: Math.round(petY - (winY + petTop)),
+  };
+}
+
+/**
+ * 贴边时桌宠在窗口内应该滑多少：让桌宠真正贴到屏幕边缘（窗口本身已贴边）
+ * @returns {{dx:number, dy:number}}
+ */
+function edgeOffset(edge, windowSize, petBox) {
+  const winW = num(windowSize && windowSize.width, 280);
+  const winH = num(windowSize && windowSize.height, 300);
+  const petW = Math.max(1, num(petBox && petBox.width, 152));
+  const petH = Math.max(1, num(petBox && petBox.height, 152));
+  const left = num(petBox && petBox.left);
+  const top = num(petBox && petBox.top);
+  if (edge === 'left') return { dx: -left, dy: 0 };
+  if (edge === 'right') return { dx: winW - left - petW, dy: 0 };
+  if (edge === 'top') return { dx: 0, dy: -top };
+  if (edge === 'bottom') return { dx: 0, dy: winH - top - petH };
+  return { dx: 0, dy: 0 };
+}
+
 module.exports = {
   SNAP_THRESHOLD,
   TUCK_VISIBLE,
@@ -113,4 +167,6 @@ module.exports = {
   tuckBounds,
   untuckBounds,
   tuckStripBounds,
+  slidePetTo,
+  edgeOffset,
 };

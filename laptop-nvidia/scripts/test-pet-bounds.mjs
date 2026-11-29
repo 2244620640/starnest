@@ -53,5 +53,43 @@ eq(pb.tuckStripBounds({ x: -260, y: 300, width: 280, height: 320 }, area, 'left'
 eq(pb.untuckBounds({ x: -260, y: 300, width: 280, height: 320 }, area, 'left').x, 0, '左滑出还原');
 eq(pb.untuckBounds(pb.tuckBounds({ x: 700, y: 600, width: 280, height: 320 }, area, 'bottom'), area, 'bottom').y, 720, '底收纳→还原');
 
+console.log('edgeOffset（贴边时桌宠滑到屏幕边）');
+eq(pb.edgeOffset('left', { width: 280, height: 300 }, { left: 64, top: 140, width: 152, height: 152 }), { dx: -64, dy: 0 }, '左边：桌宠左移 64 触边');
+eq(pb.edgeOffset('right', { width: 280, height: 300 }, { left: 64, top: 140, width: 152, height: 152 }), { dx: 64, dy: 0 }, '右边：桌宠右移 64 触边');
+eq(pb.edgeOffset('bottom', { width: 280, height: 300 }, { left: 64, top: 140, width: 152, height: 152 }), { dx: 0, dy: 8 }, '下边：桌宠下移 8 触底');
+eq(pb.edgeOffset('top', { width: 280, height: 300 }, { left: 64, top: 140, width: 152, height: 152 }), { dx: 0, dy: -140 }, '上边：桌宠上移到底');
+eq(pb.edgeOffset(null, { width: 280, height: 300 }, { left: 64, top: 140, width: 152, height: 152 }), { dx: 0, dy: 0 }, '无贴边：不偏移');
+
+console.log('slidePetTo（气泡/桌宠解耦）');
+const winSize = { width: 280, height: 292 };
+const petBox = { left: 64, top: 132, width: 152, height: 152 };
+{
+  const r = pb.slidePetTo({ x: 800, y: 500 }, area, winSize, petBox);
+  eq(r.dx, 0, '中间拖动：桌宠不偏移');
+  eq(r.winX, 736, '中间拖动：窗口跟着桌宠');
+}
+{
+  const r = pb.slidePetTo({ x: -200, y: 500 }, area, winSize, petBox);
+  eq(r.winX, 0, '左边：窗口贴住屏幕左边');
+  eq(r.dx, -64, '左边：桌宠在窗口内继续左移到底');
+  eq(r.winX + petBox.left + r.dx, 0, '左边：桌宠屏幕左边缘 = 0（真正触边）');
+}
+{
+  const r = pb.slidePetTo({ x: 5000, y: 500 }, area, winSize, petBox);
+  eq(r.winX, 1640, '右边：窗口贴住屏幕右边');
+  eq(r.dx, 64, '右边：桌宠继续右移到边');
+  eq(r.winX + petBox.left + r.dx + petBox.width, 1920, '右边：桌宠右边缘 = 屏幕右边');
+}
+{
+  const r = pb.slidePetTo({ x: 800, y: 5000 }, area, winSize, petBox);
+  eq(r.winY, 748, '下边：窗口贴住屏幕下边');
+  eq(r.dy, 8, '下边：桌宠在窗口内继续下移 8px');
+  eq(r.winY + petBox.top + r.dy + petBox.height, 1040, '下边：桌宠底边 = 屏幕下边');
+}
+{
+  const r = pb.slidePetTo({ x: 800, y: 500 }, area, winSize, petBox);
+  eq(r.dy, 0, '中间：垂直不偏移');
+}
+
 console.log(`\n结果：${pass}/${pass + fail} 通过${fail ? `，${fail} 失败` : ''}`);
 process.exit(fail ? 1 : 0);

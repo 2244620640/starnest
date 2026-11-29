@@ -12,7 +12,7 @@ contextBridge.exposeInMainWorld('starnestDesktop', {
   closeAvatar: () => ipcRenderer.send('avatar:close'),
   openDataDir: () => ipcRenderer.send('app:data-dir'),
   quit: () => ipcRenderer.send('app:quit'),
-  petDragStart: (x, y) => ipcRenderer.send('pet:drag-start', { x, y }),
+  petDragStart: (x, y, pet) => ipcRenderer.send('pet:drag-start', { x, y, pet }),
   petDragMove: (x, y) => ipcRenderer.send('pet:drag-move', { x, y }),
   petDragEnd: () => ipcRenderer.send('pet:drag-end'),
   setIgnoreMouse: (ignore) => ipcRenderer.send('pet:set-ignore-mouse', !!ignore),
@@ -32,6 +32,18 @@ contextBridge.exposeInMainWorld('starnestDesktop', {
     };
     ipcRenderer.on('pet:dock-state', handler);
     return () => ipcRenderer.removeListener('pet:dock-state', handler);
+  },
+  /** 桌宠在窗口内的滑动偏移（贴边时窗口停住、桌宠继续滑到屏幕边，三角跟着头顶） */
+  onPetOffset: (cb) => {
+    const handler = (_event, offset) => {
+      try {
+        cb(offset);
+      } catch {
+        /* 渲染层异常不影响主进程 */
+      }
+    };
+    ipcRenderer.on('pet:offset', handler);
+    return () => ipcRenderer.removeListener('pet:offset', handler);
   },
   /** 手动把贴边的桌宠滑出来（悬停已自动滑出，这里给双击/点把手用） */
   petUntuck: () => ipcRenderer.send('pet:untuck'),

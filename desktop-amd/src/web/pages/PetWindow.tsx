@@ -51,12 +51,14 @@ declare global {
       hidePet?: () => void;
       openDataDir?: () => void;
       quit?: () => void;
-      petDragStart?: (x: number, y: number) => void;
+      petDragStart?: (x: number, y: number, pet?: { left: number; top: number; width: number; height: number }) => void;
       petDragMove?: (x: number, y: number) => void;
       petDragEnd?: () => void;
       setIgnoreMouse?: (ignore: boolean) => void;
       getPetBounds?: () => Promise<{ x: number; y: number; width: number; height: number } | null>;
       petResize?: (width: number, height: number) => void;
+      /** 桌宠在窗口内的滑动偏移（贴边时窗口停住、桌宠继续滑到屏幕边） */
+      onPetOffset?: (cb: (offset: { dx: number; dy: number }) => void) => (() => void) | void;
       /** 贴边收纳状态推送（主进程 → 渲染层） */
       onPetDockState?: (
         cb: (state: { edge: 'left' | 'right' | 'top' | 'bottom' | null; tucked: boolean }) => void,
@@ -109,6 +111,17 @@ export default function PetWindowPage(_props: { params?: URLSearchParams }) {
     edge: null,
     tucked: false,
   });
+  /** 桌宠在窗口内的滑动偏移（气泡与桌宠解耦：窗口贴边后桌宠还能贴到屏幕边） */
+  const [petOffset, setPetOffset] = useState<{ dx: number; dy: number }>({ dx: 0, dy: 0 });
+  useEffect(() => {
+    const off = window.starnestDesktop?.onPetOffset?.((offset) =>
+      setPetOffset({ dx: Number(offset?.dx) || 0, dy: Number(offset?.dy) || 0 }),
+    );
+    return () => {
+      if (typeof off === 'function') off();
+    };
+  }, []);
+
   useEffect(() => {
     const off = window.starnestDesktop?.onPetDockState?.((next) =>
       setDock(next && next.edge ? { edge: next.edge, tucked: Boolean(next.tucked) } : { edge: null, tucked: false }),
@@ -423,9 +436,9 @@ export default function PetWindowPage(_props: { params?: URLSearchParams }) {
     void refreshWorkspaceRecent();
   }, [chatOpen, workspace, refreshWorkspaceRecent]);
 
-  // 空闲态窗口：宽度只比桌宠宽 8px×2 → 贴边时桌宠几乎能贴到屏幕边缘（以前固定 280 宽，左右各空 64px）
-  const IDLE_PAD = 8;
-  const IDLE_SIZE = { w: size + IDLE_PAD * 2, h: size + 140 };
+  // 空闲态窗口：左右各留 64px 滑动余量 → 窗口贴边后桌宠还能继续滑到屏幕边缘，气泡留在原位
+  const PET_SLIDE = 64;
+  const IDLE_SIZE = { w: size + PET_SLIDE * 2, h: size + 148 };
   // 打开对话时拉一次可用引擎/音色（缓存 60s 内不重复请求）
   const ttsStatusLoadedRef = useRef(false);
   useEffect(() => {
@@ -459,12 +472,21 @@ export default function PetWindowPage(_props: { params?: URLSearchParams }) {
     window.starnestDesktop?.petResize?.(chatW, h);
   }, [chatOpen, workspaceOpen, size, inputH, chatW]);
 
-  // 空闲态：窗口宽度贴合桌宠（贴边时能真正靠到屏幕边缘），并让气泡箭头始终对准桌宠头顶
+  // 空闲态窗口尺寸（只在尺寸/内容变化时发一次，避免和偏移互相触发）
+  const lastIdleSizeRef = useRef({ w: 0, h: 0 });
   useEffect(() => {
     if (chatOpen || !visible) return;
-    const resize = () => window.starnestDesktop?.petResize?.(IDLE_SIZE.w, IDLE_SIZE.h);
-    const t1 = window.setTimeout(resize, 0);
-    const t2 = window.setTimeout(() => {
+    const next = { w: IDLE_SIZE.w, h: IDLE_SIZE.h };
+    if (lastIdleSizeRef.current.w === next.w && lastIdleSizeRef.current.h === next.h) return;
+    lastIdleSizeRef.current = next;
+    const t = window.setTimeout(() => window.starnestDesktop?.petResize?.(next.w, next.h), 0);
+    return () => window.clearTimeout(t);
+  }, [chatOpen, visible, size, bubble, status, menuOpen, IDLE_SIZE.w, IDLE_SIZE.h]);
+
+  // 气泡小三角：始终指向桌宠头顶（桌宠在窗口内滑动时跟着走）
+  useEffect(() => {
+    if (chatOpen || !visible) return;
+    const t = window.setTimeout(() => {
       const bubbleEl = bubbleRef.current;
       const stage = stageRef.current;
       if (!bubbleEl || !stage) return;
@@ -474,12 +496,9 @@ export default function PetWindowPage(_props: { params?: URLSearchParams }) {
       const headX = s.left + s.width / 2; // 桌宠头顶（立绘水平中心）
       const rel = Math.min(Math.max(headX - b.left, 12), Math.max(12, b.width - 12));
       bubbleEl.style.setProperty('--arrow-x', `${Math.round(rel)}px`);
-    }, 180);
-    return () => {
-      window.clearTimeout(t1);
-      window.clearTimeout(t2);
-    };
-  }, [chatOpen, visible, size, bubble, status, menuOpen, IDLE_SIZE.w, IDLE_SIZE.h]);
+    }, 60);
+    return () => window.clearTimeout(t);
+  }, [chatOpen, visible, size, bubble, status, menuOpen, petOffset.dx, petOffset.dy]);
 
   // 「点击对话框之外就退出对话」：失焦（点到其它窗口/桌面）即关闭
   useEffect(() => {
@@ -506,7 +525,13 @@ export default function PetWindowPage(_props: { params?: URLSearchParams }) {
     if (event.button !== 0) return;
     applyIgnore(false);
     dragRef.current = { startX: event.screenX, startY: event.screenY, moved: false };
-    window.starnestDesktop?.petDragStart?.(event.screenX, event.screenY);
+    const stage = stageRef.current;
+    const rect = stage?.getBoundingClientRect();
+    window.starnestDesktop?.petDragStart?.(
+      event.screenX,
+      event.screenY,
+      rect ? { left: rect.left, top: rect.top, width: rect.width, height: rect.height } : undefined,
+    );
     (event.target as HTMLElement).setPointerCapture?.(event.pointerId);
   };
   const onPointerMove = (event: React.PointerEvent) => {
@@ -728,7 +753,7 @@ export default function PetWindowPage(_props: { params?: URLSearchParams }) {
       <div
         ref={stageRef}
         className="pet-window-stage"
-        style={{ width: size }}
+        style={{ width: size, transform: `translate(${petOffset.dx}px, ${petOffset.dy}px)` }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
