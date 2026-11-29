@@ -271,8 +271,8 @@ function petWindowSize() {
  */
 function createWallpaperWindow() {
   if (wallpaperWindow) {
-    wallpaperWindow.show();
-    wallpaperWindow.focus();
+    // 不抢焦点：避免用户点托盘/快捷方式时，壁纸窗口突然跳到最前面遮住主界面
+    wallpaperWindow.showInactive();
     return wallpaperWindow;
   }
   const area = screen.getPrimaryDisplay().bounds;
@@ -298,6 +298,7 @@ function createWallpaperWindow() {
   wallpaperWindow.loadURL(`${baseUrl()}/#/house?wallpaper=1&sound=1`);
   wallpaperWindow.on('closed', () => {
     wallpaperWindow = null;
+    try { updateTrayMenu(); } catch { /* ignore */ }
   });
   wallpaperWindow.webContents.on('before-input-event', (event, input) => {
     if (input.type === 'keyDown' && input.key === 'Escape') {
@@ -582,7 +583,7 @@ function updateTrayMenu() {
     { label: '打开星巢', click: () => openMain() },
     { type: 'separator' },
     { label: petVisible ? '隐藏桌宠' : '显示桌宠', click: () => togglePet() },
-    { label: '小屋壁纸窗口', click: () => createWallpaperWindow() },
+    { label: wallpaperWindow ? '关闭小屋壁纸窗口' : '小屋壁纸窗口', click: () => { if (wallpaperWindow) { try { wallpaperWindow.close(); } catch { /* ignore */ } } else { createWallpaperWindow(); } } },
     { label: '虚拟形象窗口（OBS 可捕获）', click: () => createAvatarWindow() },
     { label: '桌宠窗口', enabled: false },
     { type: 'separator' },
