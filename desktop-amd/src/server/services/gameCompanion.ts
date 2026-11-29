@@ -41,6 +41,37 @@ const OLLAMA_URL = (process.env.STARNEST_OLLAMA_URL ?? 'http://127.0.0.1:11434')
 const VISION_MODEL = process.env.STARNEST_VISION_MODEL ?? 'qwen2.5vl:3b';
 const LLM_MODEL = process.env.STARNEST_GAME_LLM ?? 'qwen3:4b';
 
+/**
+ * 视觉模型择优：优先用调研推荐的最快档，不可用则回退。
+ * 顺序：qwen3-vl:2b-instruct（快且中文好）→ qwen2.5vl:3b（现有基线）→ 环境变量 STARNEST_VISION_MODEL 强制
+ */
+const VISION_PREFERENCE = [
+  'qwen3-vl:2b-instruct',
+  'qwen2.5vl:3b',
+];
+
+let visionPick: { at: number; model: string } | null = null;
+
+async function pickVisionModel(): Promise<string> {
+  const forced = (process.env.STARNEST_VISION_MODEL ?? '').trim();
+  if (forced) return forced;
+  if (visionPick && Date.now() - visionPick.at < 5 * 60_000) return visionPick.model;
+  let installed: string[] = [];
+  try {
+    const res = await fetch(`${OLLAMA_URL}/api/tags`);
+    if (res.ok) {
+      const data = (await res.json()) as { models?: Array<{ name?: string }> };
+      installed = (data.models ?? []).map((m) => String(m.name ?? '')).filter(Boolean);
+    }
+  } catch {
+    /* 探测失败就用默认 */
+  }
+  const hit = VISION_PREFERENCE.find((name) => installed.some((n) => n === name || n.startsWith(name.split(':')[0] + ':')));
+  const model = hit ?? VISION_MODEL;
+  visionPick = { at: Date.now(), model };
+  return model;
+}
+
 export interface GameSituation {
   game: string;
   mode: string;
@@ -179,7 +210,8 @@ export async function observeGame(
   opts: { windowTitle?: string; kind?: 'competitive' | 'single' | 'none'; hudText?: string } = {},
 ): Promise<GameObserveResult> {
   const started = now();
-  const model = { vision: VISION_MODEL, llm: LLM_MODEL };
+  const visionModel = await pickVisionModel();
+  const model = { vision: visionModel, llm: LLM_MODEL };
   if (!imageDataUrl.startsWith('data:image/')) {
     return { ok: false, game: null, situation: null, line: null, elapsedMs: 0, error: '图片格式必须是 data:image/...', model };
   }
@@ -192,7 +224,7 @@ export async function observeGame(
   let step1: Record<string, unknown> | null = null;
   try {
     const raw = await ollamaChat(
-      VISION_MODEL,
+      visionModel,
       [
         {
           role: 'user',
