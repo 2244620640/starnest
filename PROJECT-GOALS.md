@@ -46,3 +46,5 @@
 4. `verify-deploy` 24/24
 5. 涉及 UI 的改动附截图（`progress/pages/`）
 6. 每轮更新 `.dsh-optimization-log.md`（在对应版本目录内）
+
+<!-- repo-index: PROJECT-GOALS | 2026-11-30 01:35 -->

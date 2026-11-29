@@ -168,3 +168,5 @@ G:\GPT_prj\ai/
 
 图片预算：DSH profile 已把网关路由的 `maxRequestImages` 设为 18（`~/.dsh/profiles/desktop/cordis.patch.yml`）。
 保留图片超限时宿主会自动把最旧图片卸载成占位文本并重试，属正常降级——不要原样重试、也不要因此停机。
+
+<!-- repo-index: AGENTS | 2026-11-30 01:35 -->

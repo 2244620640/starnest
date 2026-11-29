@@ -36,3 +36,5 @@ $env:STARNEST_PROFILE = 'nvidia-laptop'   # 或 'amd-desktop'
 node scripts/verify-all.mjs
 Invoke-RestMethod http://127.0.0.1:57301/api/deploy/device   # 看 source/reason
 ```
+
+<!-- repo-index: universal | 2026-11-30 01:35 -->

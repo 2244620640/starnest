@@ -35,3 +35,5 @@ node --use-system-ca --import tsx src/server/index.ts   # → http://127.0.0.1:5
 node scripts/verify-all.mjs      # 期望 9/9
 node scripts/verify-deploy.mjs   # 期望 24/24
 ```
+
+<!-- repo-index: laptop-nvidia | 2026-11-30 01:35 -->

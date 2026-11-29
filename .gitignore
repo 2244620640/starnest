@@ -20,3 +20,5 @@ desktop.ini
 .DS_Store
 
 # 每个版本目录内也有自己的 .gitignore（assets/pets 等）
+
+# repo-index: 本地忽略规则 | 2026-11-30 01:35

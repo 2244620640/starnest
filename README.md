@@ -3,6 +3,8 @@
 > 完全本地运行的私人 AI 工作台：对话 / 文档 / 代码 / 图像 / 视频 / 3D / 桌宠 / 宿舍陪伴，
 > 支持本地模型（Ollama / vLLM / Swift）与厂商 API，自带语音闭环、长期记忆、2D 皮套与 3D 打印链路。
 
+> 💡 本地开发只需自己那台机器的版本：`git sparse-checkout set desktop-amd`（其余版本仍在仓库里，见 `UPLOAD-RULES.md` §9）。
+
 ## 仓库怎么读（三个版本，互不影响）
 
 | 目录 | 适用 | 默认策略 |
@@ -50,3 +52,5 @@ node scripts/verify-deploy.mjs     # 24/24
 - 代码：见各目录 `LICENSE`（若有）/ 仓库说明；第三方素材许可见各版本 `docs/`
 - 数据全部本地：`data/`（数据库/媒体/模型/venv），**不入库**
 - 内置示例皮套：`assets/avatars/demo-avatar.glb`，**CC0**（星巢自己生成）
+
+<!-- repo-index: README | 2026-11-30 01:35 -->
