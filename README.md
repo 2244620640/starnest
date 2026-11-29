@@ -50,3 +50,5 @@ node scripts/verify-deploy.mjs     # 24/24
 - 代码：见各目录 `LICENSE`（若有）/ 仓库说明；第三方素材许可见各版本 `docs/`
 - 数据全部本地：`data/`（数据库/媒体/模型/venv），**不入库**
 - 内置示例皮套：`assets/avatars/demo-avatar.glb`，**CC0**（星巢自己生成）
+
+<!-- repo-index: README | 2026-11-30 01:35 -->
