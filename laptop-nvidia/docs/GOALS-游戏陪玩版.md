@@ -179,3 +179,15 @@ Kokoro TTS（CPU）     记忆库（node:sqlite）
 **回归门禁**：`tsc` 0 错误、`vite build` 通过、`test-pet-bounds` 39/39、`verify-all` 见提交记录。
 
 **当前默认组合**：RapidOCR 调参版 + qwen2.5:1.5b + 语音关 + 8–10s 一帧 + 气泡文字优先。
+
+## 14. 打包版验收（2026-11-30 06:1x）
+
+- `electron-builder.yml` 补齐游戏陪玩资源：`foreground-watch.ps1`、`capture-window.ps1`、`ocr-sidecar.py`
+- 机器侧建立 junction：`%APPDATA%\StarNest\data\ocr-venv` → `laptop-nvidia/data/ocr-venv`（打包版找得到 OCR 解释器）
+- 重建 `win-unpacked` + 便携版（195.4MB），启动后实测：
+  - 打包版后端 `/api/game/state`：watcher 存活、无错误
+  - 打包版 OCR：截 800px 宽、`ocr=860ms`（含 sidecar 首启），识别出真实剧情「**「是的。我想起来了。到底发生了什么事情…」**」
+  - 打包版气泡：后端出词 → 桌宠气泡 **1.63s 内**显示「少女在回忆，这回忆……是不是有些复杂。」
+  - 资源：空闲内存 16.7GB（≥12GB 红线）、`ollama ps` 显示 qwen2.5:1.5b **100% CPU**（零显存）
+
+**默认组合（定稿）**：RapidOCR 调参版 + qwen2.5:1.5b + 语音关 + 800px 截图 + 8–10s 一帧 + 气泡文字优先。
