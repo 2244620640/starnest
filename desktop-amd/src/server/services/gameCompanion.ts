@@ -176,7 +176,7 @@ function rememberGame(s: GameSituation): void {
 
 export async function observeGame(
   imageDataUrl: string,
-  opts: { windowTitle?: string; kind?: 'competitive' | 'single' | 'none' } = {},
+  opts: { windowTitle?: string; kind?: 'competitive' | 'single' | 'none'; hudText?: string } = {},
 ): Promise<GameObserveResult> {
   const started = now();
   const model = { vision: VISION_MODEL, llm: LLM_MODEL };
@@ -185,6 +185,7 @@ export async function observeGame(
   }
   const base64 = imageDataUrl.slice(imageDataUrl.indexOf(',') + 1);
   const titleHint = (opts.windowTitle ?? '').trim();
+  const hudText = (opts.hudText ?? '').trim().slice(0, 600);
   const fromTitle = guessGameFromTitle(titleHint);
 
   // 第 1 步：结构化局势（视觉模型，按需加载，keep_alive 短）
@@ -198,7 +199,8 @@ export async function observeGame(
           content:
             STEP1_PROMPT +
             (titleHint ? `\n参考：前台窗口标题是「${titleHint}」，若这是游戏名请据此填写 game。` : '') +
-            (fromTitle ? `\n提示：标题看起来是「${fromTitle}」。` : ''),
+            (fromTitle ? `\n提示：标题看起来是「${fromTitle}」。` : '') +
+            (hudText ? `\nOCR 读到的画面文字（HUD/字幕，可信）：${hudText}` : ''),
           images: [base64],
         },
       ],

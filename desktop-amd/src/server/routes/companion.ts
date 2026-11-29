@@ -1426,6 +1426,7 @@ export default async function companionRoutes(app: FastifyInstance) {
     const mem = buildMemoryBlock(roommateId, parsed.data.message);
     const system =
       `你是「${def.name}」，${def.title}。用口语化中文回一句（≤40字），有性格、像真人朋友，不复述用户的话，不解释自己是AI。` +
+      `\n示例：\n用户：我在打排位好紧张\n你：别怕，先稳住呼吸，当平常打。\n用户：刚被偷了\n你：哎呀，小心点，下次先看小地图。` +
       (mem.text ? `\n你记得：${mem.text.slice(0, 260)}` : '');
     const quick = await fastChat(system, parsed.data.message);
     if (quick.ok) return { text: quick.text, source: 'fast-local', roommateId, ms: quick.ms };

@@ -773,10 +773,25 @@ async function runVisionOnce() {
   visionBusy = true;
   try {
     const image = await captureScreenDataUrl();
+    // 先用本地 OCR 读 HUD/字幕（CPU，约 1.5s，不占显存），把文字作为可信线索喂给视觉模型
+    let hudText = '';
+    try {
+      const ocrRes = await fetch(baseUrl() + '/api/game/ocr', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ image }),
+      });
+      if (ocrRes.ok) {
+        const ocrData = await ocrRes.json();
+        hudText = String(ocrData.text || '').slice(0, 600);
+      }
+    } catch {
+      /* OCR 失败不影响识图 */
+    }
     const res = await fetch(baseUrl() + '/api/game/observe', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ image, windowTitle: gameState?.title ?? '', kind: gameState?.kind ?? 'single' }),
+      body: JSON.stringify({ image, windowTitle: gameState?.title ?? '', kind: gameState?.kind ?? 'single', hudText }),
     });
     if (!res.ok) return;
     const data = await res.json();
@@ -852,6 +867,7 @@ function setupIpc() {
   ipcMain.on('app:open-main', () => openMain());
   ipcMain.on('avatar:open', () => createAvatarWindow());
   ipcMain.on('avatar:close', () => { try { avatarWindow?.close(); } catch { /* ignore */ } });
+  ipcMain.on('pet:say-ack', (_e, text) => log('桌宠气泡已显示：' + String(text).slice(0, 80)));
   ipcMain.on('pet:hide', () => togglePet(false));
   ipcMain.on('pet:show', () => togglePet(true));
   ipcMain.on('house:wallpaper', () => createWallpaperWindow());
@@ -1098,6 +1114,16 @@ if (!gotLock) {
       createTray();
       setupGameHotkey();
       startGameWatch();
+      // 静默自检：STARNEST_SAY_TEST=1 时，桌宠就绪后推一条测试台词（用于验证气泡显示，不发声）
+      if (process.env.STARNEST_SAY_TEST) {
+        const pushSay = () => {
+          const line = process.env.STARNEST_SAY_TEST === '1' ? '测试气泡：敌人从中路压过来了' : String(process.env.STARNEST_SAY_TEST);
+          petWindow?.webContents?.send('pet:game-say', { line, game: '自检', kind: 'single' });
+          log('已发送测试气泡：' + line);
+        };
+        setTimeout(pushSay, 6000);
+        if (process.env.STARNEST_SAY_TEST_LOOP) setInterval(pushSay, 4000);
+      }
       setTimeout(() => {
         mainWindow?.loadURL(baseUrl());
       }, 300);

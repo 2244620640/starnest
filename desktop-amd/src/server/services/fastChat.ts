@@ -34,7 +34,19 @@ async function call(messages: Array<{ role: string; content: string }>, timeoutM
         messages,
         stream: false,
         keep_alive: KEEP_ALIVE,
-        options: { temperature: 0.8, num_predict: maxTokens, top_p: 0.9 },
+        // 按调研结论固定采样参数：
+        // - 固定 num_ctx（避免每次重分配 KV 缓存导致 TTFT 抖动）
+        // - 非贪婪 + presence_penalty 抑制小模型复读
+        // - num_predict 封顶整句长度
+        options: {
+          temperature: 0.8,
+          top_p: 0.9,
+          top_k: 40,
+          presence_penalty: 1.5,
+          repeat_penalty: 1.08,
+          num_ctx: 2048,
+          num_predict: maxTokens,
+        },
       }),
     });
     if (!res.ok) throw new Error(`Ollama ${res.status}`);

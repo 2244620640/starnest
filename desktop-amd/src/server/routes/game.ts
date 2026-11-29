@@ -25,7 +25,7 @@ export default async function gameRoutes(app: FastifyInstance) {
   });
 
   app.post('/api/game/observe', async (req, reply) => {
-    const body = (req.body ?? {}) as { image?: string; windowTitle?: string; kind?: string };
+    const body = (req.body ?? {}) as { image?: string; windowTitle?: string; kind?: string; hudText?: string };
     const image = typeof body.image === 'string' ? body.image : '';
     if (!image.startsWith('data:image/')) {
       return reply.code(400).send({ error: '缺少 image（data:image/png;base64,...）' });
@@ -36,6 +36,7 @@ export default async function gameRoutes(app: FastifyInstance) {
     const result = await observeGame(image, {
       windowTitle: typeof body.windowTitle === 'string' ? body.windowTitle : undefined,
       kind: body.kind === 'competitive' || body.kind === 'single' ? body.kind : undefined,
+      hudText: typeof body.hudText === 'string' ? body.hudText : undefined,
     });
     return { ...result, config: gameCompanionConfig() };
   });

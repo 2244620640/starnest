@@ -47,6 +47,8 @@ contextBridge.exposeInMainWorld('starnestDesktop', {
   },
   /** 手动把贴边的桌宠滑出来（悬停已自动滑出，这里给双击/点把手用） */
   petUntuck: () => ipcRenderer.send('pet:untuck'),
+  /** 桌宠确认气泡已显示（自检用） */
+  petSayAck: (text) => ipcRenderer.send('pet:say-ack', String(text || '').slice(0, 200)),
   /** 游戏模式状态（主进程轮询 /api/game/status 后推送）：{ active, kind } */
   onGameMode: (cb) => {
     const handler = (_event, state) => {
