@@ -173,8 +173,18 @@ export default function EnginesPage(_props: { params?: URLSearchParams }) {
           <div className="tiny muted eng-eyebrow">本地引擎工作台 · 人工验收</div>
           <h1>引擎工作台</h1>
           <p className="eng-hero-desc">
-            一键启停本机四类引擎：<strong>Qwen3.8-27B</strong> / <strong>Swift-1.5</strong> 本地大模型（OpenAI 兼容，供对话与提示词润色）
-            与 <strong>ComfyUI</strong> / <strong>Blender</strong>（出图与 3D）。它们共用同一块显卡，页面顶部的「GPU 互斥」条会显示当前占用方，
+            {localModelsUsable ? (
+              <>
+                一键启停本机四类引擎：<strong>Qwen3.8-27B</strong> / <strong>Swift-1.5</strong> 本地大模型（OpenAI 兼容，供对话与提示词润色）
+                与 <strong>ComfyUI</strong> / <strong>Blender</strong>（出图与 3D）。
+              </>
+            ) : (
+              <>
+                一键启停本机引擎：<strong>ComfyUI</strong>（出图 / 视频）与 <strong>Blender</strong>（3D 渲染）。
+                本机未安装模型控制台，相关入口已自动隐藏。
+              </>
+            )}
+            它们共用同一块显卡，页面顶部的「GPU 互斥」条会显示当前占用方，
             启动前会提示并自动停止占用方。所有进程与数据都在本机，不上传云端。
           </p>
           <div className="eng-hero-chips">
