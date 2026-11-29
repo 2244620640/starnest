@@ -5,7 +5,7 @@
  * - 透明置顶桌宠窗口（#/pet）
  * - 托盘、单实例、崩溃重启、日志
  */
-const { app, BrowserWindow, Tray, Menu, nativeImage, shell, ipcMain, screen, dialog, globalShortcut } = require('electron');
+const { app, BrowserWindow, Tray, Menu, nativeImage, shell, ipcMain, screen, dialog, globalShortcut, desktopCapturer } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const net = require('node:net');
@@ -659,8 +659,10 @@ async function applyGameUi(status) {
     }
     // 卸掉高显存 TTS（IndexTTS 约 6GB），游戏时只用 Kokoro
     postJson('/api/tts/unload');
+    startVisionLoop();
     log('游戏模式：进入 ' + (status?.kind ?? 'single') + ' → 降载（壁纸关 / 卸 IndexTTS）');
   } else {
+    stopVisionLoop();
     log('游戏模式：退出 → 恢复');
   }
   try {
@@ -715,6 +717,74 @@ function cycleGameOverride() {
   const cur = gameState?.override ?? 'auto';
   const next = cur === 'auto' ? 'on' : cur === 'on' ? 'off' : 'auto';
   postJson('/api/game/mode', { mode: next }).then(() => setTimeout(pollGameMode, 300));
+}
+
+/* ---------------------------------------------------------------- 识图陪伴 */
+
+let visionTimer = null;
+let visionBusy = false;
+let lastGameSayAt = 0;
+
+/** 截主屏一帧（1280×720 缩略图，PNG dataURL），给服务端做两步识图 */
+async function captureScreenDataUrl() {
+  const sources = await desktopCapturer.getSources({
+    types: ['screen'],
+    thumbnailSize: { width: 1280, height: 720 },
+  });
+  if (!sources.length) throw new Error('没有可截取的屏幕');
+  const primary = sources.find((s) => /screen/i.test(s.id)) ?? sources[0];
+  return primary.thumbnail.toDataURL();
+}
+
+/** 跑一次：截图 → /api/game/observe → 桌宠说话（气泡 + 语音） */
+async function runVisionOnce() {
+  if (visionBusy) return;
+  if (!gameState || !gameState.active) return;
+  visionBusy = true;
+  try {
+    const image = await captureScreenDataUrl();
+    const res = await fetch(baseUrl() + '/api/game/observe', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ image, windowTitle: gameState?.title ?? '', kind: gameState?.kind ?? 'single' }),
+    });
+    if (!res.ok) return;
+    const data = await res.json();
+    if (!data || !data.ok || !data.line) {
+      if (data && data.error) log('识图未出话：' + String(data.error).slice(0, 120));
+      return;
+    }
+    lastGameSayAt = Date.now();
+    log(`识图出话（${Math.round(data.elapsedMs ?? 0)}ms · ${data.game}）：${data.line}`);
+    try {
+      petWindow?.webContents?.send('pet:game-say', { line: data.line, game: data.game, kind: gameState?.kind ?? 'single' });
+    } catch {
+      /* ignore */
+    }
+  } catch (err) {
+    log('识图失败：' + String(err).slice(0, 160));
+  } finally {
+    visionBusy = false;
+  }
+}
+
+function startVisionLoop() {
+  if (visionTimer) return;
+  const tick = () => {
+    runVisionOnce();
+    const interval = Math.max(10000, Number(gameState?.visionIntervalMs) || 20000);
+    visionTimer = setTimeout(tick, interval);
+  };
+  visionTimer = setTimeout(tick, 4000);
+  log('识图陪伴已启动（间隔 ' + Math.max(10000, Number(gameState?.visionIntervalMs) || 20000) + 'ms）');
+}
+
+function stopVisionLoop() {
+  if (visionTimer) {
+    clearTimeout(visionTimer);
+    visionTimer = null;
+    log('识图陪伴已停止');
+  }
 }
 
 function updateTrayMenu() {

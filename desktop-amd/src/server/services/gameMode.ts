@@ -67,6 +67,7 @@ const COMPETITIVE = new Set([
   'rocketleague.exe',
   'fortniteclient-win64-shipping.exe',
   'narakabladepoint.exe',
+  'calabiyau-win64-shipping.exe',
 ]);
 
 /** 明显不是游戏的进程：避免把浏览器/编辑器误判成游戏 */

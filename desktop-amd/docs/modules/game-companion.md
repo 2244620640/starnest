@@ -34,6 +34,32 @@
 
 实测：on → 12s 内出现一次「进入 single → 降载」；off → 12s 内出现一次「退出 → 恢复」。
 
+## P2（已完成：识图闭环 + 记忆沉淀）
+
+| 能力 | 实现 |
+| --- | --- |
+| 截游戏画面 | Electron `desktopCapturer` 截主屏 → 1280×720 PNG dataURL |
+| 两步识图 | 第 1 步 `qwen2.5vl:3b`（Ollama，keep_alive 15s 按需加载）输出结构化 JSON：game/mode/player/enemy/objective/danger；**不描述画面** |
+| 出话 | 默认**模板教练**（0 延迟、不幻觉、不念屏）；`STARNEST_GAME_LLM_POLISH=1` 时改用 qwen3:4b 打磨（带严格校验，拒绝复述） |
+| 桌宠表现 | 主进程 → `pet:game-say` IPC → PetWindow 气泡 8s + TTS 朗读 |
+| 记忆沉淀 | 局势变化且间隔 ≥3 分钟 → `addMemory`（kind=fact，summary「和主人打XX：…」），去重 |
+| 频率 | 竞技 60s / 单机 20s（来自 /api/game/status visionIntervalMs） |
+
+### 实测（卡拉彼丘 / 2560×1440）
+
+```
+#1 7942ms game=卡拉彼丘 line=「稳住，别急」      ← 首次含模型加载
+#2  888ms game=卡拉彼丘 line=「别着急冲，先看信息」 ← 模型驻留后
+记忆：和主人打卡拉彼丘：对战（写入 1 条，冷却期内不重复）
+Electron 闭环日志：识图出话（7647ms · 未知游戏）：稳住，别急
+```
+
+### 已知限制
+
+- 视觉模型对 HUD 小字读取不稳（血量/弹药常为"未知"）→ 后续可裁 HUD 区域 + 放大
+- 模板台词偏简单；LLM 打磨需换更听指令的模型（qwen2.5 系）再开
+- 识图在竞技模式为 60s 一次，避免抢帧
+
 ## P2（下一步：识图记忆）
 
 1. 截图（复用 `POST /api/companion/observe` 能力）→ `qwen2.5vl:3b` 描述

@@ -55,6 +55,14 @@ contextBridge.exposeInMainWorld('starnestDesktop', {
     ipcRenderer.on('pet:game-mode', handler);
     return () => ipcRenderer.removeListener('pet:game-mode', handler);
   },
+  /** 游戏识图出话：{ line, game, kind } → 桌宠气泡 + 朗读 */
+  onGameSay: (cb) => {
+    const handler = (_event, payload) => {
+      try { cb(payload); } catch { /* ignore */ }
+    };
+    ipcRenderer.on('pet:game-say', handler);
+    return () => ipcRenderer.removeListener('pet:game-say', handler);
+  },
   /** 全局热键 Alt+Space 触发：打开桌宠聊天面板 */
   onPetOpenChat: (cb) => {
     const handler = () => {
