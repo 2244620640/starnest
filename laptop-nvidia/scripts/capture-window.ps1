@@ -86,9 +86,47 @@ if ($maxW -gt 0 -and $w -gt $maxW) {
 
 $dir = Split-Path -Parent $out
 if ($dir) { New-Item -ItemType Directory -Force $dir | Out-Null }
+# 8x8 灰度指纹：0.5s 帧率下先比指纹，画面没变就不跑 OCR（OCR 要 300-500ms）
+$hash = ''
+try {
+  $gp = [System.Drawing.Graphics]::FromImage($bmp)
+  $gp.Dispose()
+  $acc = New-Object System.Text.StringBuilder
+  for ($gy = 0; $gy -lt 8; $gy++) {
+    for ($gx = 0; $gx -lt 8; $gx++) {
+      $px = [Math]::Min($w - 1, [int](($gx + 0.5) * $w / 8))
+      $py = [Math]::Min($h - 1, [int](($gy + 0.5) * $h / 8))
+      $col = $bmp.GetPixel($px, $py)
+      $lum = [int](($col.R * 0.299) + ($col.G * 0.587) + ($col.B * 0.114))
+      $null = $acc.Append(($lum -shr 4).ToString('x'))
+    }
+  }
+  $hash = $acc.ToString()
+} catch { $hash = '' }
+# 空白检测：整屏近单色（被白窗遮住 / 渲染未就绪）→ 直接报 blank，不浪费 OCR
+$blank = $false
+try {
+  $first = $null; $same = 0; $total = 0
+  for ($bx = 0; $bx -lt $w; $bx += [Math]::Max(1, [int]($w / 12))) {
+    for ($by = 0; $by -lt $h; $by += [Math]::Max(1, [int]($h / 12))) {
+      $c0 = $bmp.GetPixel($bx, $by).ToArgb()
+      $total++
+      if ($null -eq $first) { $first = $c0 } elseif ($c0 -eq $first) { $same++ }
+    }
+  }
+  if ($total -gt 0 -and ($same / $total) -gt 0.97) { $blank = $true }
+} catch { $blank = $false }
+if ($blank) {
+  $bmp.Dispose()
+  [ordered]@{ ok = $false; error = 'blank'; proc = $procName; title = $title; pid = [int]$winPid } | ConvertTo-Json -Compress
+  exit 0
+}
+
 $bmp.Save($out, [System.Drawing.Imaging.ImageFormat]::Png)
 $bmp.Dispose()
 
+
+
 $ms = [int]((Get-Date) - $started).TotalMilliseconds
-[ordered]@{ ok = $true; ms = $ms; png = $out; w = $w; h = $h; proc = $procName; title = $title; pid = [int]$winPid } |
+[ordered]@{ ok = $true; ms = $ms; png = $out; w = $w; h = $h; proc = $procName; title = $title; pid = [int]$winPid; hash = $hash } |
   ConvertTo-Json -Compress

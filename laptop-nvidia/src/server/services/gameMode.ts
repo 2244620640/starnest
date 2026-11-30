@@ -177,7 +177,7 @@ export function readSettings(): GameSettings {
   return {
     numGpu: Number.isInteger(raw.numGpu) ? Math.max(0, Math.min(999, Number(raw.numGpu))) : DEFAULT_SETTINGS.numGpu,
     screenshotIntervalMs:
-      Number(raw.screenshotIntervalMs) >= 2000
+      Number(raw.screenshotIntervalMs) >= 500
         ? Math.min(120_000, Math.round(Number(raw.screenshotIntervalMs)))
         : DEFAULT_SETTINGS.screenshotIntervalMs,
     visionEnabled: raw.visionEnabled === undefined ? DEFAULT_SETTINGS.visionEnabled : Boolean(raw.visionEnabled),
@@ -193,7 +193,7 @@ export function writeSettings(patch: Partial<GameSettings>): GameSettings {
   const next: GameSettings = {
     numGpu: Number.isInteger(patch.numGpu) ? Math.max(0, Math.min(999, Number(patch.numGpu))) : current.numGpu,
     screenshotIntervalMs:
-      patch.screenshotIntervalMs && Number(patch.screenshotIntervalMs) >= 2000
+      patch.screenshotIntervalMs && Number(patch.screenshotIntervalMs) >= 500
         ? Math.min(120_000, Math.round(Number(patch.screenshotIntervalMs)))
         : current.screenshotIntervalMs,
     visionEnabled: patch.visionEnabled === undefined ? current.visionEnabled : Boolean(patch.visionEnabled),

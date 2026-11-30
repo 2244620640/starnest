@@ -58,7 +58,7 @@ export default async function gameRoutes(app: FastifyInstance) {
 
   /** 启动陪玩循环（默认 15s 一帧；只有画面文字变化时才生成台词） */
   app.post('/api/game/companion/start', async (req, reply) => {
-    const parsed = z.object({ intervalMs: z.number().int().min(5000).max(120000).optional() }).safeParse(req.body ?? {});
+    const parsed = z.object({ intervalMs: z.number().int().min(500).max(120000).optional() }).safeParse(req.body ?? {});
     if (!parsed.success) return reply.code(400).send({ error: '参数不合法：intervalMs 可选 5000–120000' });
     try {
       return startCompanion(parsed.data.intervalMs);
@@ -87,7 +87,7 @@ export default async function gameRoutes(app: FastifyInstance) {
     const parsed = z
       .object({
         chatModel: z.string().max(80).optional(),
-        screenshotIntervalMs: z.number().int().min(2000).max(120000).optional(),
+        screenshotIntervalMs: z.number().int().min(500).max(120000).optional(),
         visionEnabled: z.boolean().optional(),
         ocrSafe: z.boolean().optional(),
         speakEnabled: z.boolean().optional(),

@@ -257,9 +257,9 @@ async function tick(): Promise<void> {
 
 export function startCompanion(interval?: number): CompanionState {
   const fromSettings = readSettings().screenshotIntervalMs;
-  if (Number.isFinite(interval) && Number(interval) >= 5000) {
+  if (Number.isFinite(interval) && Number(interval) >= 500) {
     intervalMs = Math.min(120_000, Math.round(Number(interval)));
-  } else if (Number.isFinite(fromSettings) && fromSettings >= 2000) {
+  } else if (Number.isFinite(fromSettings) && fromSettings >= 500) {
     intervalMs = Math.min(120_000, Math.round(fromSettings));
   }
   if (!running) {

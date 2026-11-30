@@ -24,6 +24,7 @@ export interface CaptureInfo {
   pid: number;
   title: string;
   ms: number;
+  hash: string;
 }
 
 export interface ObservationResult {
@@ -36,6 +37,8 @@ export interface ObservationResult {
   ocrMs: number;
   totalMs: number;
   error?: string;
+  /** 画面指纹与上次相同，未跑 OCR */
+  unchanged?: boolean;
 }
 
 interface Pending {
@@ -190,6 +193,80 @@ function sendRequest(image: string, timeoutMs = 20_000): Promise<{ ok: boolean; 
   });
 }
 
+/* ------------------------------------------------------- 常驻截屏进程 */
+
+let capDaemon: ChildProcess | null = null;
+let capDaemonReady = false;
+let capQueue: Array<{ spec: string; resolve: (line: string | null) => void; timer: NodeJS.Timeout }> = [];
+let capCurrent: ((line: string | null) => void) | null = null;
+
+function ensureCaptureDaemon(): void {
+  if (capDaemon && !capDaemon.killed) return;
+  const script = resolveResource('scripts', 'capture-daemon.ps1');
+  if (!fs.existsSync(script)) return;
+  try {
+    capDaemon = spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script], {
+      windowsHide: true,
+      stdio: ['pipe', 'pipe', 'pipe'],
+    });
+  } catch {
+    capDaemon = null;
+    return;
+  }
+  capDaemonReady = true;
+  let buffer = '';
+  capDaemon.stdout?.on('data', (chunk: Buffer) => {
+    buffer += chunk.toString('utf8');
+    let idx = buffer.indexOf('\n');
+    while (idx >= 0) {
+      const line = buffer.slice(0, idx).trim();
+      buffer = buffer.slice(idx + 1);
+      idx = buffer.indexOf('\n');
+      if (!line.startsWith('{')) continue;
+      const resolve = capCurrent;
+      capCurrent = null;
+      if (resolve) resolve(line);
+    }
+    if (buffer.length > 65536) buffer = '';
+  });
+  capDaemon.on('exit', () => {
+    capDaemon = null;
+    capDaemonReady = false;
+    const resolve = capCurrent;
+    capCurrent = null;
+    if (resolve) resolve(null);
+  });
+  capDaemon.unref?.();
+}
+
+/** 通过常驻进程截一帧；失败返回 null（调用方回落一次性脚本） */
+function captureViaDaemon(pid: number, out: string): Promise<string | null> {
+  ensureCaptureDaemon();
+  if (!capDaemon || !capDaemonReady) return Promise.resolve(null);
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => {
+      if (capCurrent === finish) capCurrent = null;
+      resolve(null);
+    }, 8000);
+    const finish = (line: string | null) => {
+      clearTimeout(timer);
+      resolve(line);
+    };
+    capQueue.push({ spec: `${pid}|${out}`, resolve: finish, timer });
+    const next = capQueue.shift();
+    if (next && !capCurrent) {
+      capCurrent = next.resolve;
+      try {
+        capDaemon?.stdin?.write(next.spec + '\n');
+      } catch {
+        capCurrent = null;
+        clearTimeout(next.timer);
+        next.resolve(null);
+      }
+    }
+  });
+}
+
 /** 截一张窗口图（pid=0 则截前台窗口） */
 export async function captureWindow(pid = 0): Promise<{ ok: boolean; capture?: CaptureInfo; error?: string }> {
   const script = captureScriptPath();
@@ -201,7 +278,33 @@ export async function captureWindow(pid = 0): Promise<{ ok: boolean; capture?: C
     /* ignore */
   }
   const png = path.join(dir, `shot-${Date.now()}.png`);
-  return new Promise((resolve) => {
+  return new Promise(async (resolve) => {
+    const daemonLine = await captureViaDaemon(pid, png);
+    if (daemonLine) {
+      try {
+        const parsed = JSON.parse(daemonLine) as Record<string, unknown>;
+        if (parsed.ok === false) {
+          resolve({ ok: false, error: String(parsed.error ?? '截屏失败') });
+          return;
+        }
+        resolve({
+          ok: true,
+          capture: {
+            png: String(parsed.png ?? png),
+            w: Number(parsed.w) || 0,
+            h: Number(parsed.h) || 0,
+            proc: String(parsed.proc ?? ''),
+            pid: Number(parsed.pid) || 0,
+            title: String(parsed.title ?? ''),
+            ms: Number(parsed.ms) || 0,
+            hash: String(parsed.hash ?? ''),
+          },
+        });
+        return;
+      } catch {
+        /* 解析失败则回落一次性脚本 */
+      }
+    }
     const child = spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script], {
       windowsHide: true,
       env: { ...process.env, STARNEST_CAP_PID: String(pid || 0), STARNEST_CAP_OUT: png, STARNEST_CAP_MAXW: process.env.STARNEST_CAP_MAXW || '800' },
@@ -240,6 +343,7 @@ export async function captureWindow(pid = 0): Promise<{ ok: boolean; capture?: C
           pid?: number;
           title?: string;
           ms?: number;
+          hash?: string;
           error?: string;
         };
         if (!parsed.ok) {
@@ -256,6 +360,7 @@ export async function captureWindow(pid = 0): Promise<{ ok: boolean; capture?: C
             pid: Number(parsed.pid) || 0,
             title: String(parsed.title ?? ''),
             ms: Number(parsed.ms) || 0,
+            hash: String(parsed.hash ?? ''),
           },
         });
       } catch (e) {
@@ -266,9 +371,28 @@ export async function captureWindow(pid = 0): Promise<{ ok: boolean; capture?: C
 }
 
 /** 截屏 + OCR，一步拿到画面文本 */
+/** 上一次成功观察的画面指纹（按 pid） */
+const lastHashByPid = new Map<number, string>();
+
 export async function observeScreen(pid = 0): Promise<ObservationResult> {
   const started = now();
   const shot = await captureWindow(pid);
+  // 空白帧（被单色窗口遮住/渲染未就绪）：当作没变化，不跑 OCR、不算错误
+  if (!shot.ok && shot.error === 'blank') {
+    const blank: ObservationResult = {
+      ok: true,
+      at: started,
+      pid: pid || null,
+      capture: null,
+      text: '',
+      lines: [],
+      ocrMs: 0,
+      totalMs: now() - started,
+      unchanged: true,
+    };
+    lastObservation = blank;
+    return blank;
+  }
   if (!shot.ok || !shot.capture) {
     const failure: ObservationResult = {
       ok: false,
@@ -284,6 +408,29 @@ export async function observeScreen(pid = 0): Promise<ObservationResult> {
     lastObservation = failure;
     return failure;
   }
+  // 廉价变化检测：画面指纹没变（0.5s 帧率下大多数帧）→ 直接跳过 OCR，只花截屏+指纹的几十毫秒
+  const key = shot.capture.pid || pid;
+  const hash = shot.capture.hash;
+  if (hash) {
+    const prev = lastHashByPid.get(key);
+    if (prev === hash) {
+      const unchanged: ObservationResult = {
+        ok: true,
+        at: started,
+        pid: shot.capture.pid,
+        capture: shot.capture,
+        text: '',
+        lines: [],
+        ocrMs: 0,
+        totalMs: now() - started,
+        unchanged: true,
+      };
+      lastObservation = unchanged;
+      return unchanged;
+    }
+    lastHashByPid.set(key, hash);
+  }
+
   const ready = await waitReady();
   if (!ready) {
     const failure: ObservationResult = {
