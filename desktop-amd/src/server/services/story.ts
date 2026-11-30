@@ -100,7 +100,14 @@ export function cleanStoryText(raw: string): string {
     .filter((s) => s.length >= 4)
     .filter((s) => !/^(FPS|PING|CPU|GPU|Version|v\d+\.|难度|自动|存档|读档|设置|继续|返回)$/i.test(s))
     .filter((s) => !/^\d{1,3}:\d{2}$/.test(s));
-  return Array.from(new Set(lines)).join('\n');
+  // 整屏 OCR 会混入大量 UI 文字：只保留"像剧情/对话"的行
+  const dialogueLike = (s: string): boolean => {
+    if (/^(Lv\.|FPS|PING|排位|胜率|战绩|商城|赛事|仓库|成就|回合|击败|段位)/.test(s)) return false;
+    const hasSentence = /[。！？…」』”]|「|『/.test(s);
+    const hasNoise = /^[\d\s.%:：+\-\/]+$/.test(s);
+    return !hasNoise && (s.length >= 8 || hasSentence);
+  };
+  return Array.from(new Set(lines)).filter(dialogueLike).join('\n');
 }
 
 /** 入队一段剧情文本，返回新增行数（自动去重） */
@@ -161,7 +168,7 @@ export async function summarizePending(sessionId: string, minLines = 8): Promise
 
   const payloadText = lines.map((l) => l.text).join('\n').slice(0, 3000);
   const context = session.summary ? `已有回顾：${session.summary}\n` : '';
-  const res = await fastChat(SUMMARY_PROMPT, `${context}新剧情：\n${payloadText}`, { maxTokens: 420, timeoutMs: 30_000 });
+  const res = await fastChat(SUMMARY_PROMPT, `${context}新剧情：\n${payloadText}`, { maxTokens: 420, timeoutMs: 30_000, temperature: 0.25 });
   let payload: SummaryPayload | null = null;
   if (res.ok) {
     const start = res.text.indexOf('{');
@@ -179,9 +186,16 @@ export async function summarizePending(sessionId: string, minLines = 8): Promise
   let highlight: string | null = null;
   const insertEvent = db.prepare('INSERT INTO story_events (id, session_id, at, kind, text, summary, importance) VALUES (?, ?, ?, ?, ?, ?, ?)');
   if (payload?.events?.length) {
+    const sourceChars = new Set(payloadText.replace(/\s+/g, '').split(''));
+    const grounded = (text: string) => {
+      // 事件摘要必须和原文有足够字重叠，否则视为幻觉丢弃
+      const own = text.replace(/\s+/g, '').split('');
+      const hit = own.filter((ch) => sourceChars.has(ch)).length;
+      return own.length > 0 && hit / own.length >= 0.5;
+    };
     for (const ev of payload.events.slice(0, 12)) {
       const summary = String(ev.summary ?? '').trim();
-      if (!summary) continue;
+      if (!summary || !grounded(summary)) continue;
       insertEvent.run(uid('evt_'), sessionId, nowAt, 'event', '', summary.slice(0, 80), Math.max(1, Math.min(5, Number(ev.importance ?? 3))));
     }
     const top = payload.events
@@ -193,7 +207,14 @@ export async function summarizePending(sessionId: string, minLines = 8): Promise
     insertEvent.run(uid('evt_'), sessionId, nowAt, 'event', '', lines[lines.length - 1].text.slice(0, 60), 2);
   }
 
-  const summary = String(payload?.summary ?? '').trim() || session.summary || lines[lines.length - 1].text.slice(0, 120);
+  const fresh = String(payload?.summary ?? '').trim();
+  const oldSummary = String(session.summary ?? '').trim();
+  // 防覆盖：模型偶尔只写"最近一段"，明显短于旧摘要时保留旧内容再拼新内容（上限 2000 字）
+  const mergedSummary =
+    fresh && oldSummary && fresh.length < oldSummary.length * 0.6
+      ? `${oldSummary}｜${fresh}`
+      : fresh || oldSummary || lines[lines.length - 1].text.slice(0, 120);
+  const summary = mergedSummary.slice(0, 2000);
   db.prepare('UPDATE story_sessions SET summary = ?, chapter = ?, updated_at = ? WHERE id = ?').run(
     summary.slice(0, 2000),
     String(payload?.chapter ?? session.chapter ?? '').slice(0, 60),
@@ -228,9 +249,14 @@ export async function summarizePending(sessionId: string, minLines = 8): Promise
   return { summarized: true, highlight };
 }
 
-export function storyState(): StoryState {
+export function storyState(game?: string): StoryState {
   ensureTables();
-  const session = latestSession('文本游戏');
+  // 不传 game 时展示「最近更新的存档」，避免明明有剧情却显示空
+  const session = game
+    ? latestSession(game)
+    : ((db.prepare('SELECT * FROM story_sessions ORDER BY updated_at DESC LIMIT 1').get() as
+        | { id: string; game: string; chapter: string; summary: string }
+        | undefined) ?? latestSession('文本游戏'));
   const pending = (db.prepare("SELECT COUNT(*) AS n FROM story_events WHERE session_id = ? AND kind = 'line'").get(session.id) as { n: number }).n;
   const events = (db.prepare("SELECT COUNT(*) AS n FROM story_events WHERE session_id = ? AND kind = 'event'").get(session.id) as { n: number }).n;
   const characters = db.prepare('SELECT name, notes FROM story_characters WHERE session_id = ? ORDER BY updated_at DESC LIMIT 20').all(session.id) as Array<{ name: string; notes: string }>;
@@ -274,7 +300,11 @@ export function storyContext(sessionId?: string): string {
 /** 陪你聊剧情：可推理、可提猜想，不剧透（只依据已记录内容） */
 export async function storyChat(message: string): Promise<{ ok: boolean; reply: string; savedGuess: boolean; ms: number }> {
   ensureTables();
-  const session = latestSession('文本游戏');
+  // 用「最近更新的存档」：不管作品叫什么名，都接着玩家刚在玩的那份剧情记忆聊
+  const session =
+    (db.prepare('SELECT * FROM story_sessions ORDER BY updated_at DESC LIMIT 1').get() as
+      | { id: string; game: string; chapter: string; summary: string }
+      | undefined) ?? latestSession('文本游戏');
   const context = storyContext(session.id);
   const system = [
     '你陪玩家看文字游戏剧情，像朋友一样讨论。',
@@ -300,11 +330,18 @@ export async function storyChat(message: string): Promise<{ ok: boolean; reply: 
   return { ok: res.ok, reply: clipped, savedGuess: guessLike, ms: res.ms };
 }
 
-export function resetStory(): { ok: boolean } {
+export function resetStory(game?: string): { ok: boolean } {
   ensureTables();
-  const session = latestSession('文本游戏');
-  db.prepare('DELETE FROM story_events WHERE session_id = ?').run(session.id);
-  db.prepare('DELETE FROM story_characters WHERE session_id = ?').run(session.id);
-  db.prepare("UPDATE story_sessions SET summary = '', chapter = '', updated_at = ? WHERE id = ?").run(now(), session.id);
+  if (game) {
+    const session = latestSession(game);
+    db.prepare('DELETE FROM story_events WHERE session_id = ?').run(session.id);
+    db.prepare('DELETE FROM story_characters WHERE session_id = ?').run(session.id);
+    db.prepare("UPDATE story_sessions SET summary = '', chapter = '', updated_at = ? WHERE id = ?").run(now(), session.id);
+    return { ok: true };
+  }
+  // 不带 game：清空全部剧情记忆（验收/重开用）
+  db.prepare('DELETE FROM story_events').run();
+  db.prepare('DELETE FROM story_characters').run();
+  db.prepare("UPDATE story_sessions SET summary = '', chapter = '', updated_at = ?").run(now());
   return { ok: true };
 }

@@ -77,6 +77,12 @@ def handle(req: dict) -> dict:
 
 
 def main() -> None:
+    # Windows 下 Python stdout 默认 GBK，必须强制 UTF-8，否则 Node 读到乱码
+    try:
+        sys.stdin.reconfigure(encoding="utf-8")
+        sys.stdout.reconfigure(encoding="utf-8")
+    except Exception:
+        pass
     out = sys.stdout
     for line in sys.stdin:
         line = line.strip()

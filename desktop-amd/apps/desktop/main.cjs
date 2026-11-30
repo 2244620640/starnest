@@ -616,17 +616,46 @@ async function readSubtitles() {
  */
 async function readStoryText() {
   try {
-    // 优先截「当前前台窗口」（文字游戏常在 UU远程/模拟器窗口里），失败再全屏
+    // 捕获来源优先级：整屏(env) > 屏幕区域 > 指定窗口 > 前台窗口 > 全屏
+    const sourceEnv = String(process.env.STARNEST_STORY_SOURCE || '').trim().toLowerCase();
+    const regionEnv = String(process.env.STARNEST_STORY_SCREEN_REGION || '').trim();
     const hint = process.env.STARNEST_STORY_WINDOW || gameState?.title || '';
     let shot = null;
-    try {
-      shot = await captureWindowDataUrl(hint);
-    } catch {
-      shot = null;
+    let forcedRegion = null;
+    let image = null;
+    if (sourceEnv === 'fullscreen') {
+      image = await captureScreenDataUrl();
     }
-    const image = shot ? shot.dataUrl : await captureScreenDataUrl();
-    log('剧情捕获：来源=' + (shot ? `窗口「${shot.title}」${shot.width}×${shot.height}` : '全屏'));
-    const region = shot ? [0, Math.round(shot.height * 0.06), shot.width, Math.round(shot.height * 0.9)] : undefined;
+    if (!image && regionEnv) {
+      const nums = regionEnv.split(',').map((n) => Number(n.trim()));
+      if (nums.length === 4 && nums.every((n) => Number.isFinite(n))) {
+        image = await captureScreenDataUrl();
+        forcedRegion = nums;
+      }
+    }
+    if (!image) {
+      try {
+        shot = await captureWindowDataUrl(hint);
+      } catch {
+        shot = null;
+      }
+      image = shot ? shot.dataUrl : await captureScreenDataUrl();
+    }
+    log('剧情捕获：来源=' + (forcedRegion ? `屏幕区域 ${forcedRegion.join(',')}` : shot ? `窗口「${shot.title}」${shot.width}×${shot.height}` : '全屏'));
+    // 验收用：把每次捕获的帧存下来（STARNEST_STORY_SHOT_DIR 指定目录）
+    try {
+      const shotDir = process.env.STARNEST_STORY_SHOT_DIR;
+      if (shotDir) {
+        const fsMod = require('node:fs');
+        fsMod.mkdirSync(shotDir, { recursive: true });
+        const base64 = image.slice(image.indexOf(',') + 1);
+        const file = path.join(shotDir, `story-${new Date().toISOString().replace(/[:.]/g, '-')}.png`);
+        fsMod.writeFileSync(file, Buffer.from(base64, 'base64'));
+      }
+    } catch (err) {
+      log('保存剧情截图失败：' + String(err).slice(0, 120));
+    }
+    const region = forcedRegion || (shot ? [0, Math.round(shot.height * 0.06), shot.width, Math.round(shot.height * 0.9)] : undefined);
     const ocrRes = await fetch(baseUrl() + '/api/game/ocr', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -634,7 +663,11 @@ async function readStoryText() {
     });
     if (!ocrRes.ok) return;
     const ocrData = await ocrRes.json();
-    const text = String(ocrData.text || '').trim();
+    // 按 OCR 块逐行拼接（ocrData.text 是把所有块用空格连成一行，逐行才能正确入库）
+    const texts = Array.isArray(ocrData.texts) ? ocrData.texts : [];
+    const text = texts.length
+      ? texts.map((item) => String(item && item.text ? item.text : '').trim()).filter(Boolean).join('\n')
+      : String(ocrData.text || '').trim();
     if (!text) {
       log('剧情捕获：没识别到文字');
       return;
@@ -663,7 +696,9 @@ async function readStoryText() {
  */
 async function captureWindowDataUrl(titleHint) {
   const hint = String(titleHint || '').trim();
-  const size = { width: 1280, height: 720 };
+  // 原生分辨率：小窗口被缩到 1280 会让 OCR 读不出小字，这里按主屏大小抓
+  const display = screen.getPrimaryDisplay();
+  const size = { width: display.size.width, height: display.size.height };
   const sources = await desktopCapturer.getSources({ types: ['window'], thumbnailSize: size });
   if (!sources.length) return null;
   let picked = null;
@@ -884,10 +919,12 @@ let visionBusy = false;
 let lastGameSayAt = 0;
 
 /** 截主屏一帧（1280×720 缩略图，PNG dataURL），给服务端做两步识图 */
-async function captureScreenDataUrl() {
+async function captureScreenDataUrl(size) {
+  const display = screen.getPrimaryDisplay();
+  const thumb = size || { width: 1280, height: 720 };
   const sources = await desktopCapturer.getSources({
     types: ['screen'],
-    thumbnailSize: { width: 1280, height: 720 },
+    thumbnailSize: { width: Math.max(thumb.width, display.size.width), height: Math.max(thumb.height, display.size.height) },
   });
   if (!sources.length) throw new Error('没有可截取的屏幕');
   const primary = sources.find((s) => /screen/i.test(s.id)) ?? sources[0];
