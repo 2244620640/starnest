@@ -532,7 +532,7 @@ export default function PetWindowPage(_props: { params?: URLSearchParams }) {
         const data = await get<{
           running: boolean;
           model?: string;
-          lines: Array<{ at: number; text: string; audioUrl?: string }>;
+          lines: Array<{ at: number; text: string; speaker?: string | null; sceneId?: number; audioUrl?: string }>;
         }>('/api/game/companion/state');
         if (stopped) return;
         setCompanionRunning(Boolean(data?.running));
@@ -541,8 +541,9 @@ export default function PetWindowPage(_props: { params?: URLSearchParams }) {
         const fresh = line && line.at > lastCompanionAtRef.current && Date.now() - line.at < 90_000;
         if (!fresh || !line) return;
         lastCompanionAtRef.current = line.at;
-        setBubble(line.text);
-        window.setTimeout(() => setBubble((prev) => (prev === line.text ? null : prev)), 12_000);
+        const bubbleText = line.speaker ? line.speaker + '：' + line.text : line.text;
+        setBubble(bubbleText);
+        window.setTimeout(() => setBubble((prev) => (prev === bubbleText ? null : prev)), 12_000);
         if (isTtsEnabled() && line.audioUrl) {
           try {
             const audio = new Audio(line.audioUrl);

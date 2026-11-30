@@ -25,6 +25,7 @@ export interface CaptureInfo {
   title: string;
   ms: number;
   hash: string;
+  bgHash: string;
 }
 
 export interface ObservationResult {
@@ -34,6 +35,8 @@ export interface ObservationResult {
   capture: CaptureInfo | null;
   text: string;
   lines: string[];
+  /** OCR 结构化行：文本 + 画面坐标（用于区分名字标签/对话框/UI） */
+  items: Array<{ text: string; x: number; y: number; w: number; h: number; score: number | null }>;
   ocrMs: number;
   totalMs: number;
   error?: string;
@@ -42,7 +45,14 @@ export interface ObservationResult {
 }
 
 interface Pending {
-  resolve: (value: { ok: boolean; text?: string; lines?: string[]; ms?: number; error?: string }) => void;
+  resolve: (value: {
+    ok: boolean;
+    text?: string;
+    lines?: string[];
+    items?: Array<{ text?: string; rect?: { x?: number; y?: number; w?: number; h?: number } | null; score?: number | null }>;
+    ms?: number;
+    error?: string;
+  }) => void;
   timer: NodeJS.Timeout;
 }
 
@@ -139,6 +149,7 @@ function ensureSidecar(): void {
         ok: msg.ok === true,
         text: typeof msg.text === 'string' ? msg.text : '',
         lines: Array.isArray(msg.lines) ? (msg.lines as string[]) : [],
+        items: Array.isArray(msg.items) ? (msg.items as Array<{ text?: string; rect?: { x?: number; y?: number; w?: number; h?: number } | null; score?: number | null }>) : [],
         ms: Number(msg.ms) || 0,
         error: typeof msg.error === 'string' ? msg.error : undefined,
       });
@@ -175,7 +186,7 @@ function waitReady(timeoutMs = 30_000): Promise<boolean> {
   });
 }
 
-function sendRequest(image: string, timeoutMs = 20_000): Promise<{ ok: boolean; text?: string; lines?: string[]; ms?: number; error?: string }> {
+function sendRequest(image: string, timeoutMs = 20_000): Promise<{ ok: boolean; text?: string; lines?: string[]; items?: Array<{ text?: string; rect?: { x?: number; y?: number; w?: number; h?: number } | null; score?: number | null }>; ms?: number; error?: string }> {
   const id = uid('ocr');
   return new Promise((resolve) => {
     const timer = setTimeout(() => {
@@ -298,6 +309,7 @@ export async function captureWindow(pid = 0): Promise<{ ok: boolean; capture?: C
             title: String(parsed.title ?? ''),
             ms: Number(parsed.ms) || 0,
             hash: String(parsed.hash ?? ''),
+            bgHash: String((parsed as { bgHash?: string }).bgHash ?? ''),
           },
         });
         return;
@@ -344,6 +356,7 @@ export async function captureWindow(pid = 0): Promise<{ ok: boolean; capture?: C
           title?: string;
           ms?: number;
           hash?: string;
+          bgHash?: string;
           error?: string;
         };
         if (!parsed.ok) {
@@ -361,6 +374,7 @@ export async function captureWindow(pid = 0): Promise<{ ok: boolean; capture?: C
             title: String(parsed.title ?? ''),
             ms: Number(parsed.ms) || 0,
             hash: String(parsed.hash ?? ''),
+            bgHash: String(parsed.bgHash ?? ''),
           },
         });
       } catch (e) {
@@ -386,6 +400,7 @@ export async function observeScreen(pid = 0): Promise<ObservationResult> {
       capture: null,
       text: '',
       lines: [],
+      items: [],
       ocrMs: 0,
       totalMs: now() - started,
       unchanged: true,
@@ -401,6 +416,7 @@ export async function observeScreen(pid = 0): Promise<ObservationResult> {
       capture: null,
       text: '',
       lines: [],
+      items: [],
       ocrMs: 0,
       totalMs: now() - started,
       error: shot.error ?? '截屏失败',
@@ -421,6 +437,7 @@ export async function observeScreen(pid = 0): Promise<ObservationResult> {
         capture: shot.capture,
         text: '',
         lines: [],
+        items: [],
         ocrMs: 0,
         totalMs: now() - started,
         unchanged: true,
@@ -440,6 +457,7 @@ export async function observeScreen(pid = 0): Promise<ObservationResult> {
       capture: shot.capture,
       text: '',
       lines: [],
+      items: [],
       ocrMs: 0,
       totalMs: now() - started,
       error: sidecarError ?? 'OCR 环境未就绪',
@@ -473,6 +491,7 @@ export async function observeScreen(pid = 0): Promise<ObservationResult> {
     capture: shot.capture,
     text: cleanLines.join(' '),
     lines: cleanLines,
+    items: normalizeItems(ocr.items ?? []),
     ocrMs: ocr.ms ?? 0,
     totalMs: now() - started,
     ...(ocr.ok ? {} : { error: ocr.error ?? 'OCR 失败' }),
@@ -492,6 +511,22 @@ export async function observeScreen(pid = 0): Promise<ObservationResult> {
     /* ignore */
   }
   return result;
+}
+
+/** 把 sidecar 的 {text, rect:{x,y,w,h}, score} 拍平成 {text,x,y,w,h,score} */
+function normalizeItems(
+  raw: Array<{ text?: string; rect?: { x?: number; y?: number; w?: number; h?: number } | null; score?: number | null }>,
+): Array<{ text: string; x: number; y: number; w: number; h: number; score: number | null }> {
+  return raw
+    .filter((it) => it && typeof it.text === 'string' && it.text.trim())
+    .map((it) => ({
+      text: String(it.text).trim(),
+      x: Number(it.rect?.x) || 0,
+      y: Number(it.rect?.y) || 0,
+      w: Number(it.rect?.w) || 0,
+      h: Number(it.rect?.h) || 0,
+      score: typeof it.score === 'number' ? it.score : null,
+    }));
 }
 
 export function getLastObservation(): ObservationResult | null {

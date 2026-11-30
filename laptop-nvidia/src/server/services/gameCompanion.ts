@@ -2,6 +2,7 @@ import { addMemory } from './memory.ts';
 import { synthesize } from './tts.ts';
 import { getGameState, isGameMode, readSettings } from './gameMode.ts';
 import { observeScreen } from './screenSense.ts';
+import { describeFrame, newSceneState, parseFrame, portraitHint, type ParsedFrame } from './sceneParser.ts';
 import { errorMessage, now } from '../utils.ts';
 
 /**
@@ -23,6 +24,11 @@ export interface CompanionLine {
   at: number;
   event: string;
   text: string;
+  /** 说话角色（来自名字标签/文本推断） */
+  speaker: string | null;
+  /** 场景序号（背景切换 +1） */
+  sceneId: number;
+  sceneChanged: boolean;
   audioUrl?: string;
   durationMs?: number;
   llmMs: number;
@@ -39,6 +45,8 @@ export interface CompanionState {
   lastTickAt: number | null;
   model: string;
   voice: string;
+  /** 最近一帧的结构化解析结果（角色/场景/台词），用于验收 */
+  lastFrame: ParsedFrame | null;
   lines: CompanionLine[];
 }
 
@@ -49,6 +57,8 @@ let busy = false;
 let lastText = '';
 let lastError: string | null = null;
 let lastTickAt: number | null = null;
+let sceneState = newSceneState();
+let lastFrame: ParsedFrame | null = null;
 const stats = { ticks: 0, lines: 0, idleSkips: 0, unchanged: 0, errors: 0 };
 const recentLines: CompanionLine[] = [];
 
@@ -78,12 +88,13 @@ function classify(text: string): string {
 }
 
 /** 用 CPU 小模型生成一句台词（num_gpu=0 保证游戏时不占显存） */
-async function makeLine(event: string, text: string): Promise<string> {
+async function makeLine(event: string, text: string, structured?: string): Promise<string> {
   // 小模型（1–2B）对"提示词里写示例"很敏感，会直接抄；所以把示例放进**对话历史**里当 few-shot，
   // 模型只需照着语气接一句。温度压低一点减少胡言，num_predict 放宽到 64 防止半句被截断。
   const system =
     '你是坐在玩家旁边一起看他打游戏的桌宠。每次看到画面，就随口说一句很短的中文反应（不超过 25 字），' +
-    '像朋友在旁边吐槽、惊叹、关心或接话。只输出这一句台词，不要解释、不要复述画面、不要提菜单。';
+    '像朋友在旁边吐槽、惊叹、关心或接话。如果画面标了角色名，就针对那个角色说话；标了场景就结合场景气氛。' +
+    '只输出这一句台词，不要解释、不要复述画面、不要提菜单。';
   const story = text
     .split(/[。！？!?\n]/)
     .map((s) => s.trim())
@@ -93,6 +104,8 @@ async function makeLine(event: string, text: string): Promise<string> {
   const scene = (story || text).slice(0, 160);
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 25_000);
+  // 有结构化解析（角色/场景）就优先用它，让模型知道"谁在说、第几幕"
+  const finalUser = structured ? `${structured}\n说一句：` : `画面：${scene}\n事件：${event}\n说一句：`;
   try {
     const res = await fetch(`${OLLAMA}/api/chat`, {
       method: 'POST',
@@ -111,7 +124,7 @@ async function makeLine(event: string, text: string): Promise<string> {
           { role: 'assistant', content: '这天空……看着有点不妙啊。' },
           { role: 'user', content: '画面：他整整找了三天，只找到一枚烧焦的纽扣。\n事件：剧情\n说一句：' },
           { role: 'assistant', content: '找了这么久就剩这个……有点难受。' },
-          { role: 'user', content: `画面：${scene}\n事件：${event}\n说一句：` },
+          { role: 'user', content: finalUser },
         ],
       }),
     });
@@ -130,12 +143,18 @@ async function makeLine(event: string, text: string): Promise<string> {
 }
 
 /** 生成一句台词并朗读，返回完整记录 */
-export async function composeLine(event: string, ocrText: string): Promise<CompanionLine> {
+export async function composeLine(event: string, ocrText: string, frame?: ParsedFrame | null): Promise<CompanionLine> {
   const started = now();
   let text = '';
   let llmError: string | null = null;
+  const structured = frame ? `${describeFrame(frame)}${portraitHint(frame.portrait)}` : undefined;
+  // 台词里如果已经带了「角色：」前缀，去掉以免气泡显示两次
+  if (frame?.speaker) {
+    const prefix = new RegExp(`^${frame.speaker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[：:]\\s*`);
+    ocrText = ocrText.replace(prefix, '').trim();
+  }
   try {
-    text = await makeLine(event, ocrText);
+    text = await makeLine(event, ocrText, structured);
   } catch (err) {
     llmError = errorMessage(err);
     text = '';
@@ -167,7 +186,17 @@ export async function composeLine(event: string, ocrText: string): Promise<Compa
     }
   }
   // 关键：先把台词放进列表（桌宠气泡 3s 内就能看到文字），语音再异步补
-  const line: CompanionLine = { at: now(), event, text, llmMs, ttsMs: 0, ocrText: ocrText.slice(0, 300) };
+  const line: CompanionLine = {
+    at: now(),
+    event,
+    text,
+    speaker: frame?.speaker ?? null,
+    sceneId: frame?.sceneId ?? 0,
+    sceneChanged: frame?.sceneChanged ?? false,
+    llmMs,
+    ttsMs: 0,
+    ocrText: ocrText.slice(0, 300),
+  };
   recentLines.unshift(line);
   if (recentLines.length > 20) recentLines.pop();
   stats.lines += 1;
@@ -187,13 +216,25 @@ export async function composeLine(event: string, ocrText: string): Promise<Compa
       lastError = `TTS 失败：${errorMessage(err)}`;
     }
   }
-  // 记忆：只记「有信息量」的画面，避免刷屏
+  // 记忆：只记「有信息量」的画面，避免刷屏；带上角色/场景/立绘等结构信息
   try {
-    if (ocrText.length >= 8) {
+    const memoryText = (frame?.text ?? ocrText).trim();
+    if (memoryText.length >= 6) {
+      const who = frame?.speaker ? `[${frame.speaker}]` : '';
+      const where = frame && frame.sceneId > 0 ? `第${frame.sceneId + 1}幕 ` : '';
       addMemory({
         roommateId: 'pet',
-        summary: `游戏${event}：${ocrText.slice(0, 40)}`,
-        body: `画面文字：${ocrText.slice(0, 240)}\n我说：${text}`,
+        summary: `游戏${event}：${where}${who}${memoryText.slice(0, 38)}`,
+        body: JSON.stringify({
+          speaker: frame?.speaker ?? null,
+          sceneId: frame?.sceneId ?? 0,
+          sceneChanged: frame?.sceneChanged ?? false,
+          sceneSeconds: frame?.sceneSeconds ?? 0,
+          portrait: frame?.portrait ?? null,
+          text: memoryText.slice(0, 240),
+          said: text,
+          event,
+        }),
         importance: event === '死亡' || event === '胜利' ? 3 : 2,
       });
     }
@@ -230,7 +271,11 @@ async function tick(): Promise<void> {
       lastError = observation.error ?? '截屏/OCR 失败';
       return;
     }
-    const text = normalize(observation.text);
+    // 结构化解析：角色（名字标签/文本推断）+ 场景（背景指纹切换）
+    const parsed = parseFrame(observation, sceneState);
+    sceneState = parsed.state;
+    lastFrame = parsed.frame;
+    const text = normalize(parsed.frame.text || observation.text);
     if (!text || text === lastText) {
       stats.unchanged += 1;
       return;
@@ -245,7 +290,7 @@ async function tick(): Promise<void> {
       return;
     }
     const event = classify(text);
-    await composeLine(event, text);
+    await composeLine(event, text, lastFrame);
     lastError = null;
   } catch (err) {
     stats.errors += 1;
@@ -307,11 +352,24 @@ export function companionState(): CompanionState {
     lastTickAt,
     model: readSettings().chatModel || MODEL,
     voice: VOICE,
+    lastFrame,
     lines: recentLines.slice(0, 10),
   };
 }
 
-/** 测试用：不经过截屏，直接让模型对给定文本说一句 */
-export async function sayAbout(text: string, event = '手动'): Promise<CompanionLine> {
-  return composeLine(event, text.slice(0, 400));
+/** 测试用：不经过截屏，直接让模型对给定文本说一句（可指定角色） */
+export async function sayAbout(text: string, event = '手动', speaker?: string | null): Promise<CompanionLine> {
+  const frame: ParsedFrame = {
+    at: now(),
+    speaker: speaker?.trim() || null,
+    text: text.slice(0, 400),
+    context: [],
+    sceneId: sceneState.sceneId,
+    sceneChanged: false,
+    sceneSeconds: Math.round((now() - sceneState.sceneStartedAt) / 1000),
+    bgHash: '',
+    portrait: null,
+    confidence: 1,
+  };
+  return composeLine(event, text.slice(0, 400), frame);
 }

@@ -63,13 +63,29 @@ for raw in sys.stdin:
     try:
         result, _elapse = engine(path)
         lines = []
+        items = []
         if result:
             for item in result:
-                # item: [box, text, score]
-                if isinstance(item, (list, tuple)) and len(item) >= 2:
-                    text = str(item[1]).strip()
-                    if text:
-                        lines.append(text)
+                # item: [box, text, score]；box 为 4 个角点
+                if not (isinstance(item, (list, tuple)) and len(item) >= 2):
+                    continue
+                text = str(item[1]).strip()
+                if not text:
+                    continue
+                lines.append(text)
+                box = item[0] if isinstance(item[0], (list, tuple)) else None
+                score = float(item[2]) if len(item) > 2 and isinstance(item[2], (int, float)) else None
+                rect = None
+                if box and len(box) >= 4:
+                    xs = [float(pt[0]) for pt in box]
+                    ys = [float(pt[1]) for pt in box]
+                    rect = {
+                        "x": int(min(xs)),
+                        "y": int(min(ys)),
+                        "w": int(max(xs) - min(xs)),
+                        "h": int(max(ys) - min(ys)),
+                    }
+                items.append({"text": text, "rect": rect, "score": score})
         print(
             json.dumps(
                 {
@@ -77,6 +93,7 @@ for raw in sys.stdin:
                     "ok": True,
                     "text": "\n".join(lines),
                     "lines": lines,
+                    "items": items,
                     "ms": int((time.time() - started) * 1000),
                 },
                 ensure_ascii=False,

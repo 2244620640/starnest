@@ -101,6 +101,21 @@ try {
       $null = $acc.Append(($lum -shr 4).ToString('x'))
     }
   }
+
+  # 背景指纹（顶部 55%，不含底部对话框）：用于判断"场景切换"，与文字变化解耦
+  $bgAcc = New-Object System.Text.StringBuilder
+  $bgH = [Math]::Max(1, [int]($h * 0.55))
+  for ($gy = 0; $gy -lt 8; $gy++) {
+    for ($gx = 0; $gx -lt 8; $gx++) {
+      $px = [Math]::Min($w - 1, [int](($gx + 0.5) * $w / 8))
+      $py = [Math]::Min($bgH - 1, [int](($gy + 0.5) * $bgH / 8))
+      $col = $bmp.GetPixel($px, $py)
+      $lum = [int](($col.R * 0.299) + ($col.G * 0.587) + ($col.B * 0.114))
+      $null = $bgAcc.Append(($lum -shr 4).ToString('x'))
+    }
+  }
+  $bgHash = $bgAcc.ToString()
+
   $hash = $acc.ToString()
 } catch { $hash = '' }
 # 空白检测：整屏近单色（被白窗遮住 / 渲染未就绪）→ 直接报 blank，不浪费 OCR
@@ -128,5 +143,5 @@ $bmp.Dispose()
 
 
 $ms = [int]((Get-Date) - $started).TotalMilliseconds
-[ordered]@{ ok = $true; ms = $ms; png = $out; w = $w; h = $h; proc = $procName; title = $title; pid = [int]$winPid; hash = $hash } |
+[ordered]@{ ok = $true; ms = $ms; png = $out; w = $w; h = $h; proc = $procName; title = $title; pid = [int]$winPid; hash = $hash; bgHash = $bgHash } |
   ConvertTo-Json -Compress
