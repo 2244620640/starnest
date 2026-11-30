@@ -36,6 +36,8 @@ extraResources:
     to: scripts/foreground-watch.ps1
   - from: scripts/capture-window.ps1
     to: scripts/capture-window.ps1
+  - from: scripts/capture-daemon.ps1
+    to: scripts/capture-daemon.ps1
   - from: scripts/ocr-sidecar.py
     to: scripts/ocr-sidecar.py
   # 语音引擎：Python sidecar + torchaudio/modelscope/g2p_en 垫片（TTS 必需）
