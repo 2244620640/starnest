@@ -44,7 +44,7 @@ export interface CompanionState {
 
 let timer: NodeJS.Timeout | null = null;
 let running = false;
-let intervalMs = 15_000;
+let intervalMs = 10_000;
 let busy = false;
 let lastText = '';
 let lastError: string | null = null;
@@ -256,12 +256,30 @@ async function tick(): Promise<void> {
 }
 
 export function startCompanion(interval?: number): CompanionState {
+  const fromSettings = readSettings().screenshotIntervalMs;
   if (Number.isFinite(interval) && Number(interval) >= 5000) {
     intervalMs = Math.min(120_000, Math.round(Number(interval)));
+  } else if (Number.isFinite(fromSettings) && fromSettings >= 2000) {
+    intervalMs = Math.min(120_000, Math.round(fromSettings));
   }
   if (!running) {
     running = true;
     lastText = '';
+    timer = setInterval(() => {
+      void tick();
+    }, intervalMs);
+    timer.unref?.();
+  }
+  return companionState();
+}
+
+/** 设置里的截屏频率变化后调用：运行中则用新频率重建定时器 */
+export function applyInterval(next?: number): CompanionState {
+  const target = Number(next) >= 2000 ? Math.min(120_000, Math.round(Number(next))) : readSettings().screenshotIntervalMs;
+  if (!Number.isFinite(target) || target < 2000) return companionState();
+  intervalMs = target;
+  if (running) {
+    if (timer) clearInterval(timer);
     timer = setInterval(() => {
       void tick();
     }, intervalMs);

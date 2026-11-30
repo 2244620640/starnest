@@ -99,7 +99,7 @@ export interface GameState {
 
 const DEFAULT_SETTINGS: GameSettings = {
   numGpu: 0,
-  screenshotIntervalMs: 20_000,
+  screenshotIntervalMs: 10_000,
   visionEnabled: false,
   chatModel: '',
   ocrSafe: false,

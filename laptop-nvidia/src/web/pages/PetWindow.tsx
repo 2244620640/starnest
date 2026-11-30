@@ -469,7 +469,7 @@ export default function PetWindowPage(_props: { params?: URLSearchParams }) {
         setCompanionRunning(false);
         setBubble("陪玩已关闭");
       } else {
-        await post("/api/game/companion/start", { intervalMs: 10000 });
+        await post("/api/game/companion/start", {});
         setCompanionRunning(true);
         setBubble("陪玩已开启：我看你玩游戏，随时说两句");
       }

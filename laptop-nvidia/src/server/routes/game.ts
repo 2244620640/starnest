@@ -11,7 +11,7 @@ import {
   setManual,
 } from '../services/gameMode.ts';
 import { getLastObservation, observeScreen, ocrStatus, restartOcrSidecar } from '../services/screenSense.ts';
-import { companionState, sayAbout, startCompanion, stopCompanion } from '../services/gameCompanion.ts';
+import { applyInterval, companionState, sayAbout, startCompanion, stopCompanion } from '../services/gameCompanion.ts';
 import { errorMessage } from '../utils.ts';
 
 /**
@@ -101,6 +101,8 @@ export default async function gameRoutes(app: FastifyInstance) {
       const after = readSettings();
       // OCR 档位变化要重建 sidecar 才生效
       if (before.ocrSafe !== after.ocrSafe) restartOcrSidecar();
+      // 帧率改了要立刻生效（否则要等下次重启陪玩）
+      if (before.screenshotIntervalMs !== after.screenshotIntervalMs) applyInterval(after.screenshotIntervalMs);
       return getGameState();
     } catch (err) {
       return sendError(reply, err);
